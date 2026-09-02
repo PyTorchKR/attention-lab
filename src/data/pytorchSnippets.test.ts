@@ -18,7 +18,7 @@ describe('PyTorch examples', () => {
         }), `${technique.id}-${language}`).not.toThrow();
       }
     }
-  });
+  }, 15000);
 
   it('removes Korean comments from English snippets', () => {
     for (const technique of techniques) {

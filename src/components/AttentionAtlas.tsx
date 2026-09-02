@@ -291,6 +291,17 @@ function DetailPanel({ technique }: { technique: AttentionTechnique }) {
             </a>
           ))}
         </div>
+        {technique.communityArticles && technique.communityArticles.length > 0 && (
+          <div className="community-list">
+            <span className="section-label">{tr(language, 'PyTorchKR 관련 글', 'Related articles on PyTorchKR')}</span>
+            {technique.communityArticles.map((article) => (
+              <a href={article.url} target="_blank" rel="noreferrer" key={article.url}>
+                <span>{article.title}</span>
+                <ArrowIcon />
+              </a>
+            ))}
+          </div>
+        )}
       </div>
     </article>
   );
@@ -873,7 +884,7 @@ export default function AttentionAtlas() {
           <div className="container">
             <section className="atlas-intro">
               <div>
-                <p className="intro-overline">Transformer attention · 2017—2025</p>
+                <p className="intro-overline">Transformer attention · 2017—2026</p>
                 <h1>{tr(language, 'LLM 어텐션 기법 안내서', 'A guide to attention in LLMs')}</h1>
                 <p>{tr(language, '트랜스포머 이후 사용된 어텐션 기법을 수식, 원 논문, 공개 모델 적용 사례, 단계별 계산으로 정리했습니다.', 'A reference to attention techniques used since the Transformer, organized by equations, original papers, documented model use, and step-by-step computation.')}</p>
               </div>
@@ -886,30 +897,30 @@ export default function AttentionAtlas() {
           </div>
         </section>
 
+        <section className="atlas-navigation" aria-label={tr(language, '페이지 메뉴', 'Page menu')}>
+          <div className="container">
+            <aside className="get-started-locally-sidebar atlas-sidebar">
+              <strong className="atlas-sidebar__title">Attention Atlas</strong>
+              <nav>
+                <a href="#top"><span>00</span>{tr(language, '개요', 'Overview')}</a>
+                <a href="#atlas"><span>01</span>{tr(language, '기법', 'Techniques')}</a>
+                <a href="#compare"><span>02</span>{tr(language, '비교', 'Compare')}</a>
+                <a href="#simulator"><span>03</span>{tr(language, '계산', 'Computation')}</a>
+                <a href="#pytorch-code"><span>04</span>PyTorch</a>
+                <a href="#models"><span>05</span>{tr(language, '논문·모델', 'Papers·models')}</a>
+              </nav>
+              <div className="language-switch" role="group" aria-label={tr(language, '언어 선택', 'Language selection')}>
+                <button type="button" className={language === 'ko' ? 'is-active' : ''} aria-pressed={language === 'ko'} onClick={() => setLanguage('ko')}>한국어</button>
+                <button type="button" className={language === 'en' ? 'is-active' : ''} aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>English</button>
+              </div>
+            </aside>
+          </div>
+        </section>
+
         <div className="main-content-wrapper">
           <div className="main-content">
             <div className="container">
-              <div className="row atlas-document-row">
-                <div className="col-md-2">
-                  <aside className="sticky-top get-started-locally-sidebar atlas-sidebar" aria-label={tr(language, '페이지 메뉴', 'Page menu')}>
-                    <strong className="atlas-sidebar__title">Attention Atlas</strong>
-                    <nav>
-                      <a href="#top"><span>00</span>{tr(language, '개요', 'Overview')}</a>
-                      <a href="#atlas"><span>01</span>{tr(language, '기법', 'Techniques')}</a>
-                      <a href="#compare"><span>02</span>{tr(language, '비교', 'Compare')}</a>
-                      <a href="#simulator"><span>03</span>{tr(language, '계산', 'Computation')}</a>
-                      <a href="#pytorch-code"><span>04</span>PyTorch</a>
-                      <a href="#models"><span>05</span>{tr(language, '논문·모델', 'Papers·models')}</a>
-                    </nav>
-                    <div className="language-switch" role="group" aria-label={tr(language, '언어 선택', 'Language selection')}>
-                      <button type="button" className={language === 'ko' ? 'is-active' : ''} aria-pressed={language === 'ko'} onClick={() => setLanguage('ko')}>한국어</button>
-                      <button type="button" className={language === 'en' ? 'is-active' : ''} aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>English</button>
-                    </div>
-                  </aside>
-                </div>
-
-                <div className="col-md-10">
-                  <article className="pytorch-article atlas-article">
+              <article className="pytorch-article atlas-article">
 
             <section className="scope-note" aria-labelledby="scope-title">
               <div>
@@ -986,12 +997,11 @@ export default function AttentionAtlas() {
               <div>
                 <p>{tr(language, '복잡도는 대표 이론값입니다. 실제 속도는 시퀀스 길이, 배치, 헤드 차원, 하드웨어, 커널에 따라 달라집니다. “실전 채택”은 연결된 논문이나 기술 보고서에서 사용을 확인한 경우에만 표시합니다.', 'Complexities are representative theoretical values. Actual speed depends on sequence length, batch size, head dimension, hardware, and kernels. “Deployed” is used only when the linked paper or technical report documents adoption.')}</p>
                 <p>{tr(language, 'FlashAttention, Ring Attention, PagedAttention은 어텐션의 의미를 직접 바꾸지 않습니다. Performer, LSH, NSA, Kimi Linear는 연결이나 상태 표현을 바꾸므로 품질과 효율을 함께 검토해야 합니다.', 'FlashAttention, Ring Attention, and PagedAttention do not directly change attention semantics. Performer, LSH, NSA, and Kimi Linear change connectivity or state representation, so quality and efficiency must be evaluated together.')}</p>
+                <p>{tr(language, '2026년 9월 기준으로 원 논문·공개 모델 보고서·PyTorchKR 글을 재검토했습니다. RoPE·YaRN은 위치 인코딩, MoE는 FFN 라우팅, Mamba·Hyena·RetNet은 별도 백본 계열, H2O·SnapKV는 KV 제거 정책이므로 독립 어텐션 항목에서 제외했습니다. FlashAttention 2/3/4는 같은 정확 연산의 구현 세대로 FlashAttention 항목에 포함합니다.', 'Reviewed through September 2026 using primary papers, public model reports, and PyTorchKR articles. RoPE and YaRN are positional methods; MoE routes FFNs; Mamba, Hyena, and RetNet are separate backbone families; H2O and SnapKV are KV eviction policies. FlashAttention 2/3/4 remain implementation generations under FlashAttention.')}</p>
               </div>
             </section>
 
-                  </article>
-                </div>
-              </div>
+              </article>
             </div>
           </div>
         </div>

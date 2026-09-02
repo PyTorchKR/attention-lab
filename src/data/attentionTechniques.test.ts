@@ -3,10 +3,10 @@ import { sourceCount, techniques } from './attentionTechniques';
 
 describe('attention research dataset', () => {
   it('covers the requested attention timeline with representative breadth', () => {
-    expect(techniques.length).toBeGreaterThanOrEqual(15);
+    expect(techniques.length).toBeGreaterThanOrEqual(27);
     expect(Math.min(...techniques.map((item) => item.year))).toBe(2017);
-    expect(Math.max(...techniques.map((item) => item.year))).toBeGreaterThanOrEqual(2025);
-    expect(sourceCount).toBeGreaterThanOrEqual(14);
+    expect(Math.max(...techniques.map((item) => item.year))).toBeGreaterThanOrEqual(2026);
+    expect(sourceCount).toBeGreaterThanOrEqual(25);
   });
 
   it('links every technique to a primary paper and at least one model or system', () => {
@@ -30,6 +30,32 @@ describe('attention research dataset', () => {
       expect(technique.summary.length, technique.id).toBeGreaterThan(35);
       expect(technique.comparedWithSelfAttention.length, technique.id).toBeGreaterThan(35);
       for (const model of technique.models) expect(model.note.length, model.name).toBeGreaterThan(8);
+    }
+  });
+
+  it('covers the latest audited architecture families', () => {
+    const ids = new Set(techniques.map((technique) => technique.id));
+    for (const id of [
+      'attention-sinks',
+      'infini-attention',
+      'gated-deltanet',
+      'lightning-attention',
+      'mixture-of-block-attention',
+      'deepseek-sparse-attention',
+      'qwen-sparse-attention',
+      'attention-residuals',
+      'cross-layer-attention',
+      'compressed-convolutional-attention',
+      'hybrid-compressed-attention'
+    ]) expect(ids.has(id), id).toBe(true);
+  });
+
+  it('keeps PyTorchKR articles separate from primary evidence', () => {
+    const articles = techniques.flatMap((technique) => technique.communityArticles ?? []);
+    expect(articles.length).toBeGreaterThanOrEqual(15);
+    for (const article of articles) {
+      expect(article.title.trim().length).toBeGreaterThan(8);
+      expect(article.url).toMatch(/^https:\/\/discuss\.pytorch\.kr\/t\//);
     }
   });
 });

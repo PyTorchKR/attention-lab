@@ -3,7 +3,7 @@
 // _sass/main-content.scss, and _layouts/get_started.html.
 $pytorch-orange: #ee4c2c;
 $pytorch-black: #262626;
-$site-horizontal-padding: 30px;
+$site-horizontal-padding: 42px;
 
 .pytorchkr-page {
   .container {
@@ -24,19 +24,6 @@ $site-horizontal-padding: 30px;
     padding-bottom: 1.5rem;
   }
 
-  .atlas-document-row {
-    align-items: flex-start;
-  }
-
-  .atlas-document-row > [class*='col-'] {
-    min-width: 0;
-  }
-
-  .sticky-top {
-    position: sticky;
-    top: 15%;
-    z-index: 20;
-  }
 }
 
 .atlas-jumbotron {
@@ -71,30 +58,40 @@ $site-horizontal-padding: 30px;
   }
 }
 
+.atlas-navigation {
+  position: sticky;
+  z-index: 60;
+  top: 0;
+  border-bottom: 1px solid #d6d7d8;
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(12px);
+}
+
 .atlas-sidebar {
-  align-self: flex-start;
-  padding-top: 40px;
-  padding-bottom: 40px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: clamp(1rem, 2.5vw, 2.5rem);
+  align-items: center;
+  min-height: 74px;
 
   .atlas-sidebar__title {
-    display: block;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid #d6d7d8;
     color: $pytorch-black;
     font-size: 0.82rem;
     letter-spacing: 0.01em;
   }
 
   nav {
-    display: grid;
-    margin-top: 1rem;
+    display: flex;
+    justify-content: center;
+    min-width: 0;
   }
 
   nav a {
-    display: grid;
-    grid-template-columns: 1.7rem minmax(0, 1fr);
+    display: inline-flex;
+    gap: 0.45rem;
     align-items: center;
-    min-height: 36px;
+    min-height: 44px;
+    padding: 0 0.7rem;
     color: #8c8c8c;
     font-size: 0.72rem;
     line-height: 1.35;
@@ -112,7 +109,8 @@ $site-horizontal-padding: 30px;
   }
 
   .language-switch {
-    margin-top: 2rem;
+    width: 170px;
+    margin: 0;
   }
 }
 
@@ -142,16 +140,23 @@ $site-horizontal-padding: 30px;
   }
 }
 
-@media (min-width: 768px) and (max-width: 991.98px) {
-  .pytorchkr-page {
-    .col-md-2 {
-      flex: 0 0 auto;
-      width: 25%;
+@media (max-width: 991.98px) {
+  .pytorchkr-page .container {
+    padding-right: 30px;
+    padding-left: 30px;
+  }
+
+  .atlas-sidebar {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    .atlas-sidebar__title {
+      display: none;
     }
 
-    .col-md-10 {
-      flex: 0 0 auto;
-      width: 75%;
+    nav {
+      justify-content: flex-start;
+      overflow-x: auto;
+      scrollbar-width: thin;
     }
   }
 }
@@ -167,31 +172,12 @@ $site-horizontal-padding: 30px;
   }
 
   .atlas-sidebar {
-    position: fixed;
-    z-index: 80;
-    top: auto;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    display: flex;
-    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr) 108px;
     gap: 0.5rem;
-    height: 62px;
-    padding: 0.4rem 0.55rem;
-    border-top: 1px solid #d6d7d8;
-    background: rgba(255, 255, 255, 0.97);
-    backdrop-filter: blur(12px);
-
-    .atlas-sidebar__title {
-      display: none;
-    }
+    min-height: 62px;
 
     nav {
-      display: flex;
-      flex: 1;
       gap: 0.15rem;
-      margin: 0;
-      overflow-x: auto;
     }
 
     nav a {
@@ -210,7 +196,7 @@ $site-horizontal-padding: 30px;
     }
 
     .language-switch {
-      flex: 0 0 112px;
+      width: 108px;
       margin: 0;
     }
   }

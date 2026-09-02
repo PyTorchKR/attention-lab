@@ -193,6 +193,195 @@ for t in range(N):
 output = torch.stack(outputs, dim=2)
 print(output.shape)`;
 
+const attentionSink = `import math
+import torch
+
+N, D, SINKS, WINDOW = 16, 32, 2, 6
+q, k, v = [torch.randn(N, D) for _ in range(3)]
+positions = torch.arange(N)
+
+# 초기 sink 토큰과 최근 window만 보존
+allowed = (positions[None, :] < SINKS) | (
+    (positions[None, :] <= positions[:, None])
+    & (positions[None, :] >= positions[:, None] - WINDOW + 1)
+)
+scores = q @ k.T / math.sqrt(D)
+weights = torch.softmax(scores.masked_fill(~allowed, float("-inf")), dim=-1)
+output = weights @ v
+print(output.shape)`;
+
+const infini = `import torch
+import torch.nn.functional as F
+
+N, D, SEGMENT = 32, 16, 8
+q, k, v = [torch.randn(N, D) for _ in range(3)]
+memory = torch.zeros(D, D)
+normalizer = torch.zeros(D)
+outputs = []
+
+def phi(x):
+    return F.elu(x) + 1
+
+for start in range(0, N, SEGMENT):
+    qs = phi(q[start:start + SEGMENT])
+    ks = phi(k[start:start + SEGMENT])
+    vs = v[start:start + SEGMENT]
+    # 과거 세그먼트의 고정 크기 압축 메모리를 조회
+    recalled = (qs @ memory) / (qs @ normalizer[:, None]).clamp_min(1e-6)
+    outputs.append(recalled)
+    memory = memory + ks.T @ vs
+    normalizer = normalizer + ks.sum(dim=0)
+
+output = torch.cat(outputs)
+print(output.shape, memory.shape)`;
+
+const gatedDelta = `import torch
+
+B, H, N, D = 1, 8, 32, 64
+q, k, v = [torch.randn(B, H, N, D) for _ in range(3)]
+beta = torch.sigmoid(torch.randn(B, H, N, 1))
+forget = torch.sigmoid(torch.randn(B, H, N, D))
+state = torch.zeros(B, H, D, D)
+outputs = []
+
+for t in range(N):
+    state = state * forget[:, :, t].unsqueeze(-1)
+    prediction = torch.einsum("bhde,bhd->bhe", state, k[:, :, t])
+    error = v[:, :, t] - prediction
+    update = torch.einsum("bhd,bhe->bhde", k[:, :, t], error)
+    state = state + beta[:, :, t].unsqueeze(-1) * update
+    outputs.append(torch.einsum("bhde,bhd->bhe", state, q[:, :, t]))
+
+output = torch.stack(outputs, dim=2)
+print(output.shape)`;
+
+const lightning = `import torch
+import torch.nn.functional as F
+
+B, H, N, D, BLOCK = 1, 8, 64, 32, 16
+q, k = [F.elu(torch.randn(B, H, N, D)) + 1 for _ in range(2)]
+v = torch.randn(B, H, N, D)
+state = torch.zeros(B, H, D, D)
+outputs = []
+
+# 블록 사이에는 KᵀV 상태만 전달하는 교육용 inter-block 경로
+for start in range(0, N, BLOCK):
+    qb = q[:, :, start:start + BLOCK]
+    kb = k[:, :, start:start + BLOCK]
+    vb = v[:, :, start:start + BLOCK]
+    outputs.append(torch.einsum("bhnd,bhde->bhne", qb, state))
+    state = state + torch.einsum("bhnd,bhne->bhde", kb, vb)
+
+output = torch.cat(outputs, dim=2)
+print(output.shape)`;
+
+function routedSparse(mode: 'moba' | 'dsa' | 'qsa') {
+  const selector = mode === 'dsa'
+    ? `index_scores = q @ index_k.T
+top_tokens = index_scores.topk(k=TOP_K, dim=-1).indices
+mask = torch.zeros(N, N, dtype=torch.bool)
+mask.scatter_(1, top_tokens, True)`
+    : `blocks = k.view(N // BLOCK, BLOCK, D).mean(dim=1)
+block_scores = q @ blocks.T
+top_blocks = block_scores.topk(k=TOP_BLOCKS, dim=-1).indices
+mask = torch.zeros(N, N, dtype=torch.bool)
+for token in range(N):
+    for block in top_blocks[token]:
+        start = int(block) * BLOCK
+        mask[token, start:start + BLOCK] = True`;
+  const indexer = mode === 'dsa' ? 'index_k = torch.randn(N, D // 4)' : '';
+  const query = mode === 'dsa' ? 'q = torch.randn(N, D // 4)' : 'q = torch.randn(N, D)';
+  return `import math
+import torch
+
+N, D, BLOCK, TOP_BLOCKS, TOP_K = 32, 16, 4, 2, 8
+${query}
+k, v = torch.randn(N, D), torch.randn(N, D)
+${indexer}
+
+# 경량 인덱서가 고른 토큰/블록만 core attention에 허용
+${selector}
+mask.fill_diagonal_(True)
+causal = torch.arange(N)[:, None] >= torch.arange(N)[None, :]
+core_q = torch.randn(N, D) if q.size(-1) != D else q
+scores = core_q @ k.T / math.sqrt(D)
+weights = torch.softmax(scores.masked_fill(~(mask & causal), float("-inf")), dim=-1)
+output = weights @ v
+print(output.shape)`;
+}
+
+const attentionResiduals = `import math
+import torch
+
+LAYERS, TOKENS, D = 6, 4, 16
+layer_states = torch.randn(LAYERS, TOKENS, D)
+query = torch.randn(TOKENS, D)
+
+# 토큰이 아니라 이전 Transformer 층의 표현에 attention
+layer_keys = layer_states.mean(dim=1)
+scores = query @ layer_keys.T / math.sqrt(D)
+weights = torch.softmax(scores, dim=-1)
+mixed_residual = torch.einsum("nl,lnd->nd", weights, layer_states)
+print(weights.shape, mixed_residual.shape)`;
+
+const crossLayerAttention = `import torch
+import torch.nn.functional as F
+
+B, H, N, D, LAYERS = 1, 8, 16, 64, 4
+x = torch.randn(B, H, N, D)
+shared_k = torch.randn_like(x)
+shared_v = torch.randn_like(x)
+
+# 각 층은 Q만 새로 만들고 같은 K/V 캐시를 재사용
+for layer in range(LAYERS):
+    q = x + 0.01 * layer
+    x = F.scaled_dot_product_attention(
+        q, shared_k, shared_v, is_causal=True
+    )
+
+print(x.shape)`;
+
+const compressedConvolutional = `import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+B, N, D_MODEL, D_COMPRESSED, H = 1, 32, 256, 64, 4
+x = torch.randn(B, N, D_MODEL)
+to_q = nn.Linear(D_MODEL, D_COMPRESSED, bias=False)
+to_k = nn.Linear(D_MODEL, D_COMPRESSED, bias=False)
+to_v = nn.Linear(D_MODEL, D_COMPRESSED, bias=False)
+mix_q = nn.Conv1d(D_COMPRESSED, D_COMPRESSED, 3, padding=1, groups=D_COMPRESSED)
+mix_k = nn.Conv1d(D_COMPRESSED, D_COMPRESSED, 3, padding=1, groups=D_COMPRESSED)
+
+# 압축 Q/K에 인접 토큰 합성곱을 적용
+q = mix_q(to_q(x).transpose(1, 2)).transpose(1, 2)
+k = mix_k(to_k(x).transpose(1, 2)).transpose(1, 2)
+v = to_v(x)
+q, k, v = [t.view(B, N, H, -1).transpose(1, 2) for t in (q, k, v)]
+output = F.scaled_dot_product_attention(q, k, v, is_causal=True)
+print(output.shape)`;
+
+const hybridCompressed = `import math
+import torch
+
+N, D, CSA_BLOCK, HCA_BLOCK, TOP_K = 32, 16, 4, 8, 3
+q, k, v = [torch.randn(N, D) for _ in range(3)]
+
+# CSA는 가볍게 압축한 블록을 top-k로 선택
+csa_k = k.view(-1, CSA_BLOCK, D).mean(dim=1)
+csa_v = v.view(-1, CSA_BLOCK, D).mean(dim=1)
+csa_scores = q @ csa_k.T / math.sqrt(D)
+csa_mask = torch.zeros_like(csa_scores, dtype=torch.bool)
+csa_mask.scatter_(1, csa_scores.topk(TOP_K, dim=-1).indices, True)
+csa_out = torch.softmax(csa_scores.masked_fill(~csa_mask, float("-inf")), -1) @ csa_v
+
+# HCA는 더 강하게 압축한 전체 캐시를 dense하게 조회
+hca_k = k.view(-1, HCA_BLOCK, D).mean(dim=1)
+hca_v = v.view(-1, HCA_BLOCK, D).mean(dim=1)
+hca_out = torch.softmax(q @ hca_k.T / math.sqrt(D), -1) @ hca_v
+output = 0.5 * (csa_out + hca_out)
+print(output.shape)`;
+
 const nativeSparse = `import torch
 from torch.nn.attention.flex_attention import flex_attention, create_block_mask
 
@@ -276,7 +465,16 @@ const commentTranslations: Array<[string, string]> = [
   ['Reformer는 Q와 K를 공유', 'Reformer shares Q and K'],
   ['부호 해시를 정수 bucket id로 변환', 'Convert sign hashes to integer bucket IDs'],
   ['한 장치에서 ring attention의 online-softmax 병합을 재현한 예', 'Reproduce ring attention online-softmax merging on one device'],
-  ['전체 softmax attention과 같은 결과', 'same result as full softmax attention']
+  ['전체 softmax attention과 같은 결과', 'same result as full softmax attention'],
+  ['초기 sink 토큰과 최근 window만 보존', 'Retain only initial sink tokens and the recent window'],
+  ['과거 세그먼트의 고정 크기 압축 메모리를 조회', 'Read fixed-size compressed memory from earlier segments'],
+  ['블록 사이에는 KᵀV 상태만 전달하는 교육용 inter-block 경로', 'Educational inter-block path that passes only KᵀV state between blocks'],
+  ['경량 인덱서가 고른 토큰/블록만 core attention에 허용', 'Allow core attention only on tokens or blocks chosen by the lightweight indexer'],
+  ['토큰이 아니라 이전 Transformer 층의 표현에 attention', 'Attend over earlier Transformer-layer representations rather than token positions'],
+  ['각 층은 Q만 새로 만들고 같은 K/V 캐시를 재사용', 'Each layer creates a new Q while reusing the same K/V cache'],
+  ['압축 Q/K에 인접 토큰 합성곱을 적용', 'Apply neighboring-token convolution to compressed Q/K'],
+  ['CSA는 가볍게 압축한 블록을 top-k로 선택', 'CSA selects top-k lightly compressed blocks'],
+  ['HCA는 더 강하게 압축한 전체 캐시를 dense하게 조회', 'HCA densely reads the more heavily compressed full cache']
 ];
 
 function localizeSnippet(snippet: string, language: Language) {
@@ -302,5 +500,16 @@ export function getPytorchSnippet(technique: AttentionTechnique, language: Langu
   else if (technique.id === 'differential-attention') snippet = differential;
   else if (technique.id === 'native-sparse-attention') snippet = nativeSparse;
   else if (technique.id === 'kimi-linear') snippet = deltaRule;
+  else if (technique.id === 'attention-sinks') snippet = attentionSink;
+  else if (technique.id === 'infini-attention') snippet = infini;
+  else if (technique.id === 'gated-deltanet') snippet = gatedDelta;
+  else if (technique.id === 'lightning-attention') snippet = lightning;
+  else if (technique.id === 'mixture-of-block-attention') snippet = routedSparse('moba');
+  else if (technique.id === 'deepseek-sparse-attention') snippet = routedSparse('dsa');
+  else if (technique.id === 'qwen-sparse-attention') snippet = routedSparse('qsa');
+  else if (technique.id === 'attention-residuals') snippet = attentionResiduals;
+  else if (technique.id === 'cross-layer-attention') snippet = crossLayerAttention;
+  else if (technique.id === 'compressed-convolutional-attention') snippet = compressedConvolutional;
+  else if (technique.id === 'hybrid-compressed-attention') snippet = hybridCompressed;
   return localizeSnippet(snippet, language);
 }
