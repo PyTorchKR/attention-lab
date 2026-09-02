@@ -172,6 +172,7 @@ img, svg, canvas { display: block; max-width: 100%; }
 .tech-card { width: 100%; min-height: 108px; display: grid; grid-template-columns: auto minmax(0,1fr) 58px; gap: 0.8rem; align-items: center; border: 0; border-bottom: 1px solid var(--line); padding: 1rem; text-align: left; background: transparent; color: var(--ink); cursor: pointer; }
 .tech-card:hover { background: rgba(255,255,255,0.38); }
 .tech-card.is-active { background: var(--brand); color: var(--white); }
+.tech-card.is-active > .family-dot { background: var(--white); box-shadow: 0 0 0 2px rgba(38,38,38,0.24); }
 .tech-card.is-active .tech-card__topline small, .tech-card.is-active .tech-card__meta { color: rgba(255,255,255,0.68); }
 .tech-card.is-active .pattern-grid { color: var(--white); opacity: 0.82; }
 .tech-card__copy { min-width: 0; }
