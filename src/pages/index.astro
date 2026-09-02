@@ -1,0 +1,32 @@
+---
+import AttentionAtlas from '../components/AttentionAtlas';
+import '../styles/custom.css';
+
+const canonical = new URL('/attention-visualizer/', Astro.site);
+---
+
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="theme-color" content="#11130f" />
+    <meta
+      name="description"
+      content="Self-Attention부터 MLA, FlashAttention, Native Sparse Attention까지 논문·실제 LLM·QKV 계산을 함께 탐색하는 인터랙티브 시각화"
+    />
+    <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL}favicon.svg`} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Attention Atlas · LLM 어텐션 시각화" />
+    <meta property="og:description" content="LLM 어텐션 기법의 계보, 수식, 모델 적용 사례와 Q·K·V 계산을 한눈에 탐색하세요." />
+    <meta property="og:url" content={canonical} />
+    <title>Attention Atlas · LLM 어텐션 시각화</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#atlas">본문으로 건너뛰기</a>
+    <AttentionAtlas client:load />
+    <noscript>이 페이지의 단계별 Q·K·V 시각화를 사용하려면 JavaScript를 활성화해 주세요.</noscript>
+  </body>
+</html>
