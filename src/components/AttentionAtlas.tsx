@@ -868,29 +868,10 @@ export default function AttentionAtlas() {
 
   return (
     <LanguageContext.Provider value={language}>
-      <main className="atlas-shell" data-language={language}>
-        <div className="atlas-layout">
-          <aside className="atlas-rail" aria-label={tr(language, '페이지 메뉴', 'Page menu')}>
-            <a className="atlas-rail__brand" href="#top">
-              <i aria-hidden="true" />
-              <span><strong>Attention Atlas</strong><small>PyTorchKR</small></span>
-            </a>
-            <nav>
-              <a href="#top"><span>00</span>{tr(language, '개요', 'Overview')}</a>
-              <a href="#atlas"><span>01</span>{tr(language, '기법', 'Techniques')}</a>
-              <a href="#compare"><span>02</span>{tr(language, '비교', 'Compare')}</a>
-              <a href="#simulator"><span>03</span>{tr(language, '계산', 'Computation')}</a>
-              <a href="#pytorch-code"><span>04</span>PyTorch</a>
-              <a href="#models"><span>05</span>{tr(language, '논문·모델', 'Papers·models')}</a>
-            </nav>
-            <div className="language-switch" role="group" aria-label={tr(language, '언어 선택', 'Language selection')}>
-              <button type="button" className={language === 'ko' ? 'is-active' : ''} aria-pressed={language === 'ko'} onClick={() => setLanguage('ko')}>한국어</button>
-              <button type="button" className={language === 'en' ? 'is-active' : ''} aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>English</button>
-            </div>
-          </aside>
-
-          <div className="atlas-content">
-            <section className="atlas-intro" id="top">
+      <main className="atlas-shell pytorchkr-page get-started" data-language={language}>
+        <section className="atlas-jumbotron" id="top">
+          <div className="container">
+            <section className="atlas-intro">
               <div>
                 <p className="intro-overline">Transformer attention · 2017—2025</p>
                 <h1>{tr(language, 'LLM 어텐션 기법 안내서', 'A guide to attention in LLMs')}</h1>
@@ -902,6 +883,33 @@ export default function AttentionAtlas() {
                 <div><dt>5</dt><dd>{tr(language, '계산 단계', 'calculation steps')}</dd></div>
               </dl>
             </section>
+          </div>
+        </section>
+
+        <div className="main-content-wrapper">
+          <div className="main-content">
+            <div className="container">
+              <div className="row atlas-document-row">
+                <div className="col-md-2">
+                  <aside className="sticky-top get-started-locally-sidebar atlas-sidebar" aria-label={tr(language, '페이지 메뉴', 'Page menu')}>
+                    <strong className="atlas-sidebar__title">Attention Atlas</strong>
+                    <nav>
+                      <a href="#top"><span>00</span>{tr(language, '개요', 'Overview')}</a>
+                      <a href="#atlas"><span>01</span>{tr(language, '기법', 'Techniques')}</a>
+                      <a href="#compare"><span>02</span>{tr(language, '비교', 'Compare')}</a>
+                      <a href="#simulator"><span>03</span>{tr(language, '계산', 'Computation')}</a>
+                      <a href="#pytorch-code"><span>04</span>PyTorch</a>
+                      <a href="#models"><span>05</span>{tr(language, '논문·모델', 'Papers·models')}</a>
+                    </nav>
+                    <div className="language-switch" role="group" aria-label={tr(language, '언어 선택', 'Language selection')}>
+                      <button type="button" className={language === 'ko' ? 'is-active' : ''} aria-pressed={language === 'ko'} onClick={() => setLanguage('ko')}>한국어</button>
+                      <button type="button" className={language === 'en' ? 'is-active' : ''} aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>English</button>
+                    </div>
+                  </aside>
+                </div>
+
+                <div className="col-md-10">
+                  <article className="pytorch-article atlas-article">
 
             <section className="scope-note" aria-labelledby="scope-title">
               <div>
@@ -981,13 +989,18 @@ export default function AttentionAtlas() {
               </div>
             </section>
 
-            <footer className="atlas-footer">
-              <div><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" /><strong>Attention Atlas</strong></div>
-              <p>{tr(language, '원 논문과 공개 기술 보고서를 기준으로 정리했습니다. · 2026', 'Based on original papers and public technical reports. · 2026')}</p>
-              <a href="https://github.com/9bow/attention-visualizer" target="_blank" rel="noreferrer">GitHub <ArrowIcon /></a>
-            </footer>
+                  </article>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
+
+        <footer className="atlas-footer">
+          <div><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" /><strong>Attention Atlas</strong></div>
+          <p>{tr(language, '원 논문과 공개 기술 보고서를 기준으로 정리했습니다. · 2026', 'Based on original papers and public technical reports. · 2026')}</p>
+          <a href="https://github.com/9bow/attention-visualizer" target="_blank" rel="noreferrer">GitHub <ArrowIcon /></a>
+        </footer>
       </main>
     </LanguageContext.Provider>
   );

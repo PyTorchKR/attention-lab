@@ -10,5 +10,6 @@ onlyBuiltDependencies:
   - sharp
 
 allowBuilds:
+  '@parcel/watcher': false
   esbuild: true
   sharp: true

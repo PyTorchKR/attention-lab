@@ -1,0 +1,221 @@
+// Layout rules adapted from PyTorchKR commit 5c1c0124d9fc878d216d563968424a1d4f36f371.
+// Sources: _sass/bootstrap-overrides.scss, _sass/get-started.scss,
+// _sass/main-content.scss, and _layouts/get_started.html.
+$pytorch-orange: #ee4c2c;
+$pytorch-black: #262626;
+$site-horizontal-padding: 30px;
+
+.pytorchkr-page {
+  .container {
+    width: 100%;
+    max-width: 1240px;
+    margin-right: auto;
+    margin-left: auto;
+    padding-right: $site-horizontal-padding;
+    padding-left: $site-horizontal-padding;
+  }
+
+  .main-content-wrapper {
+    margin: 0;
+  }
+
+  .main-content {
+    padding-top: 2.625rem;
+    padding-bottom: 1.5rem;
+  }
+
+  .atlas-document-row {
+    align-items: flex-start;
+  }
+
+  .atlas-document-row > [class*='col-'] {
+    min-width: 0;
+  }
+
+  .sticky-top {
+    position: sticky;
+    top: 15%;
+    z-index: 20;
+  }
+}
+
+.atlas-jumbotron {
+  background: $pytorch-black;
+  color: #fff;
+
+  .atlas-intro {
+    padding: clamp(4.5rem, 8vw, 7.5rem) 0;
+    border-bottom: 0;
+  }
+
+  .intro-overline,
+  .atlas-intro dt {
+    color: $pytorch-orange;
+  }
+
+  .atlas-intro h1 {
+    color: #fff;
+  }
+
+  .atlas-intro > div > p:last-child,
+  .atlas-intro dd {
+    color: rgba(255, 255, 255, 0.72);
+  }
+
+  .atlas-intro dl {
+    border-top-color: rgba(255, 255, 255, 0.55);
+  }
+
+  .atlas-intro dl div {
+    border-bottom-color: rgba(255, 255, 255, 0.24);
+  }
+}
+
+.atlas-sidebar {
+  align-self: flex-start;
+  padding-top: 40px;
+  padding-bottom: 40px;
+
+  .atlas-sidebar__title {
+    display: block;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #d6d7d8;
+    color: $pytorch-black;
+    font-size: 0.82rem;
+    letter-spacing: 0.01em;
+  }
+
+  nav {
+    display: grid;
+    margin-top: 1rem;
+  }
+
+  nav a {
+    display: grid;
+    grid-template-columns: 1.7rem minmax(0, 1fr);
+    align-items: center;
+    min-height: 36px;
+    color: #8c8c8c;
+    font-size: 0.72rem;
+    line-height: 1.35;
+    text-decoration: none;
+  }
+
+  nav a span {
+    color: #a1a1a1;
+    font: 500 0.52rem var(--mono);
+  }
+
+  nav a:hover,
+  nav a:focus-visible {
+    color: $pytorch-orange;
+  }
+
+  .language-switch {
+    margin-top: 2rem;
+  }
+}
+
+.atlas-article {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  padding-bottom: 90px;
+
+  > .scope-note {
+    margin: 0 0 1rem;
+  }
+
+  > .atlas-section,
+  > .compare-section,
+  > .model-map,
+  > .methodology,
+  > .simulator {
+    padding-right: 0;
+    padding-left: 0;
+  }
+
+  > .methodology {
+    padding-right: clamp(1rem, 3vw, 2.5rem);
+    padding-left: clamp(1rem, 3vw, 2.5rem);
+  }
+}
+
+@media (min-width: 768px) and (max-width: 991.98px) {
+  .pytorchkr-page {
+    .col-md-2 {
+      flex: 0 0 auto;
+      width: 25%;
+    }
+
+    .col-md-10 {
+      flex: 0 0 auto;
+      width: 75%;
+    }
+  }
+}
+
+@media (max-width: 767.98px) {
+  .pytorchkr-page .container {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+
+  .pytorchkr-page .main-content {
+    padding-top: 1.5rem;
+  }
+
+  .atlas-sidebar {
+    position: fixed;
+    z-index: 80;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    align-items: stretch;
+    gap: 0.5rem;
+    height: 62px;
+    padding: 0.4rem 0.55rem;
+    border-top: 1px solid #d6d7d8;
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(12px);
+
+    .atlas-sidebar__title {
+      display: none;
+    }
+
+    nav {
+      display: flex;
+      flex: 1;
+      gap: 0.15rem;
+      margin: 0;
+      overflow-x: auto;
+    }
+
+    nav a {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: 1fr;
+      place-items: center;
+      min-width: 3.5rem;
+      min-height: 0;
+      padding: 0.25rem 0.4rem;
+      font-size: 0.56rem;
+    }
+
+    nav a span {
+      font-size: 0.43rem;
+    }
+
+    .language-switch {
+      flex: 0 0 112px;
+      margin: 0;
+    }
+  }
+
+  .atlas-jumbotron .atlas-intro {
+    padding: 4.5rem 0 3.5rem;
+  }
+}

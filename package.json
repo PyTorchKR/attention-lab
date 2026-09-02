@@ -27,6 +27,8 @@
     "@types/react": "^19.2.2",
     "@types/react-dom": "^19.2.2",
     "@types/three": "^0.185.4",
+    "bootstrap": "5.3.3",
+    "sass": "^1.103.1",
     "typescript": "^5.9.3",
     "vitest": "^4.0.8"
   },
