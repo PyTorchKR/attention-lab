@@ -85,11 +85,11 @@ function Scene({ q, k, v, weights, queryIndex, tokens }: Props) {
     .slice(0, 2);
   return (
     <>
-      <color attach="background" args={['#171717']} />
-      <fog attach="fog" args={['#171717', 7, 12]} />
+      <color attach="background" args={['#343438']} />
+      <fog attach="fog" args={['#343438', 7, 12]} />
       <ambientLight intensity={1.4} />
       <pointLight position={[3, 5, 4]} intensity={10} color="#ee4c2c" />
-      <gridHelper args={[8, 8, '#575757', '#2d2d2d']} position={[0, -0.02, 0]} />
+      <gridHelper args={[8, 8, '#6c6c72', '#45454a']} position={[0, -0.02, 0]} />
       <axesHelper args={[1.25]} />
       <mesh>
         <sphereGeometry args={[0.075, 24, 24]} />

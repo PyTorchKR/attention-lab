@@ -34,6 +34,26 @@ const familyColors: Record<AttentionFamily, string> = {
   '신흥 구조': 'rose'
 };
 
+const abbreviatedTechniqueIds = new Set([
+  'multi-head-attention',
+  'multi-query-attention',
+  'grouped-query-attention',
+  'multi-head-latent-attention',
+  'sliding-window-attention',
+  'lsh-attention',
+  'native-sparse-attention',
+  'mixture-of-block-attention',
+  'deepseek-sparse-attention',
+  'qwen-sparse-attention',
+  'attention-residuals',
+  'cross-layer-attention',
+  'compressed-convolutional-attention',
+  'hybrid-compressed-attention'
+]);
+
+const navigationSectionIds = ['top', 'atlas', 'compare', 'simulator', 'pytorch-code', 'models'] as const;
+type NavigationSectionId = typeof navigationSectionIds[number];
+
 const LanguageContext = createContext<Language>('ko');
 
 const demoTokensByLanguage: Record<Language, string[]> = {
@@ -47,6 +67,25 @@ function useLanguage() {
 
 function tr(language: Language, korean: string, english: string) {
   return language === 'ko' ? korean : english;
+}
+
+function TechniqueShortName({ technique }: { technique: AttentionTechnique }) {
+  if (!abbreviatedTechniqueIds.has(technique.id)) return <>{technique.shortName}</>;
+  return (
+    <abbr
+      className="technique-abbr"
+      title={technique.name}
+      aria-label={`${technique.shortName}: ${technique.name}`}
+    >
+      {technique.shortName}
+    </abbr>
+  );
+}
+
+function getTechniqueOptionLabel(technique: AttentionTechnique) {
+  return abbreviatedTechniqueIds.has(technique.id)
+    ? `${technique.shortName} — ${technique.name}`
+    : technique.shortName;
 }
 
 function getSteps(language: Language) {
@@ -114,7 +153,7 @@ function TechniqueCard({
       <span className={`family-dot family-dot--${familyColors[technique.family]}`} />
       <span className="tech-card__copy">
         <span className="tech-card__topline">
-          <span>{technique.shortName}</span>
+          <span><TechniqueShortName technique={technique} /></span>
           <small>{technique.year}</small>
         </span>
         <span className="tech-card__name">{copy.listName}</span>
@@ -530,7 +569,7 @@ function Simulator({ technique, onTechniqueChange }: { technique: AttentionTechn
         <label>
           <span>{tr(language, '기법', 'Technique')}</span>
           <select value={technique.id} onChange={(event) => onTechniqueChange(event.target.value)}>
-            {techniques.map((item) => <option key={item.id} value={item.id}>{item.shortName}</option>)}
+            {techniques.map((item) => <option key={item.id} value={item.id}>{getTechniqueOptionLabel(item)}</option>)}
           </select>
         </label>
         <label>
@@ -541,8 +580,9 @@ function Simulator({ technique, onTechniqueChange }: { technique: AttentionTechn
         </label>
         {['sliding', 'local-global', 'nsa'].includes(technique.simulator) && (
           <label className="range-label">
-            <span>{tr(language, '윈도 크기', 'Window size')} <b>{windowSize}</b></span>
+            <span>{tr(language, '윈도우 크기', 'Window size')} <b>{windowSize}</b></span>
             <input type="range" min="1" max="4" value={windowSize} onChange={(event) => setWindowSize(Number(event.target.value))} />
+            <small className="range-label__hint">{tr(language, `현재 토큰을 포함한 최근 ${windowSize}개`, `Latest ${windowSize} tokens, including the current token`)}</small>
           </label>
         )}
       </div>
@@ -591,7 +631,7 @@ function Simulator({ technique, onTechniqueChange }: { technique: AttentionTechn
 
       {systemTechnique && (
         <div className="system-note">
-          <strong>{tr(language, `${technique.shortName}은 어텐션 수식을 바꾸지 않습니다.`, `${technique.shortName} does not change the attention equation.`)}</strong>
+          <strong>{tr(language, `${technique.name}은 어텐션 수식을 바꾸지 않습니다.`, `${technique.name} does not change the attention equation.`)}</strong>
           {tr(language, ' 아래 계산은 기반 어텐션을 사용하며, 실행 메모에서 메모리 배치의 차이를 설명합니다.', ' The calculation below uses the underlying attention; the execution note explains the memory-layout difference.')}
         </div>
       )}
@@ -734,7 +774,7 @@ function Simulator({ technique, onTechniqueChange }: { technique: AttentionTechn
         </div>
 
         <aside className="lab-stage__aside">
-          <span className={`badge badge--${familyColors[technique.family]}`}>{technique.shortName}</span>
+          <span className={`badge badge--${familyColors[technique.family]}`}><TechniqueShortName technique={technique} /></span>
           <h3>{tr(language, `${steps[step].title} 단계의 차이`, `What changes at ${steps[step].title}`)}</h3>
           <p>{
             step === 0 ? tr(language, '대부분의 기법은 같은 입력 임베딩을 받습니다. 차이는 연결과 저장 방식에서 생깁니다.', 'Most techniques receive the same embeddings. Their differences begin with connectivity and storage.') :
@@ -757,13 +797,13 @@ function Simulator({ technique, onTechniqueChange }: { technique: AttentionTechn
       <div className="code-lab" id="pytorch-code">
         <div className="code-lab__intro">
           <span className="kicker">{tr(language, 'PyTorch 예제', 'PyTorch example')}</span>
-          <h3>{tr(language, `${technique.shortName} 구현`, `Implement ${technique.shortName}`)}</h3>
+          <h3><TechniqueShortName technique={technique} /> {tr(language, '구현', 'implementation')}</h3>
           <p>{tr(language, '선택한 기법의 핵심 계산만 보여주는 최소 예제입니다. 전용 커널이 필요한 경우에는 코드 주석에 범위를 명시합니다.', 'This minimal example isolates the selected technique’s core computation. Comments mark where a production implementation needs custom kernels.')}</p>
           <a href="https://docs.pytorch.org/docs/main/generated/torch.nn.functional.scaled_dot_product_attention.html" target="_blank" rel="noreferrer">{tr(language, 'PyTorch SDPA 공식 문서', 'Official PyTorch SDPA documentation')} <ArrowIcon /></a>
         </div>
         <div className="code-window">
           <div className="code-window__bar">
-            <span><i /> PyTorch · {technique.shortName}</span>
+            <span><i /> PyTorch · <TechniqueShortName technique={technique} /></span>
             <button type="button" onClick={copyCode}>{copied ? tr(language, '복사됨', 'Copied') : tr(language, '코드 복사', 'Copy code')}</button>
           </div>
           <pre aria-label={`${technique.shortName} PyTorch ${tr(language, '예제', 'example')}`}><code>
@@ -802,15 +842,15 @@ function ComparePanel() {
       </div>
       <div className="compare-picker">
         <select value={leftId} onChange={(event) => setLeftId(event.target.value)}>
-          {techniques.map((item) => <option value={item.id} key={item.id}>{item.shortName}</option>)}
+          {techniques.map((item) => <option value={item.id} key={item.id}>{getTechniqueOptionLabel(item)}</option>)}
         </select>
         <span>VS</span>
         <select value={rightId} onChange={(event) => setRightId(event.target.value)}>
-          {techniques.map((item) => <option value={item.id} key={item.id}>{item.shortName}</option>)}
+          {techniques.map((item) => <option value={item.id} key={item.id}>{getTechniqueOptionLabel(item)}</option>)}
         </select>
       </div>
       <div className="compare-table">
-        <div className="compare-table__head"><span>{tr(language, '비교 항목', 'Axis')}</span><strong>{left.shortName}</strong><strong>{right.shortName}</strong></div>
+        <div className="compare-table__head"><span>{tr(language, '비교 항목', 'Axis')}</span><strong><TechniqueShortName technique={left} /></strong><strong><TechniqueShortName technique={right} /></strong></div>
         {rows.map(([label, leftValue, rightValue]) => (
           <div className="compare-table__row" key={label}><span>{label}</span><b>{leftValue}</b><b>{rightValue}</b></div>
         ))}
@@ -819,7 +859,7 @@ function ComparePanel() {
         {[left, right].map((item) => (
           <div key={item.id}>
             <PatternGrid technique={item} />
-            <p><strong>{item.shortName}</strong>{getTechniqueCopy(item, language).comparedWithSelfAttention}</p>
+            <p><strong><TechniqueShortName technique={item} /></strong>{getTechniqueCopy(item, language).comparedWithSelfAttention}</p>
           </div>
         ))}
       </div>
@@ -841,7 +881,7 @@ function ModelMap() {
           const copy = getTechniqueCopy(technique, language);
           return (
           <div className="model-map__row" key={technique.id}>
-            <div><i className={`family-dot family-dot--${familyColors[technique.family]}`} /><strong>{technique.shortName}</strong><small>{technique.year} · {copy.family}</small></div>
+            <div><i className={`family-dot family-dot--${familyColors[technique.family]}`} /><strong><TechniqueShortName technique={technique} /></strong><small>{technique.year} · {copy.family}</small></div>
             <a href={technique.paper.url} target="_blank" rel="noreferrer">{technique.paper.title}<ArrowIcon /></a>
             <div className="model-chips">{technique.models.map((model) => <a key={model.name} href={model.url} target="_blank" rel="noreferrer">{model.name}</a>)}</div>
             <span className="status-badge">{copy.status}</span>
@@ -857,11 +897,45 @@ export default function AttentionAtlas() {
   const [selectedId, setSelectedId] = useState('self-attention');
   const [family, setFamily] = useState<AttentionFamily | 'all'>('all');
   const [query, setQuery] = useState('');
+  const [activeSection, setActiveSection] = useState<NavigationSectionId>('top');
   const selected = techniques.find((item) => item.id === selectedId) ?? techniques[0];
+  const navigationItems: Array<{ id: NavigationSectionId; index: string; label: string }> = [
+    { id: 'top', index: '00', label: tr(language, '개요', 'Overview') },
+    { id: 'atlas', index: '01', label: tr(language, '기법', 'Techniques') },
+    { id: 'compare', index: '02', label: tr(language, '비교', 'Compare') },
+    { id: 'simulator', index: '03', label: tr(language, '계산', 'Computation') },
+    { id: 'pytorch-code', index: '04', label: 'PyTorch' },
+    { id: 'models', index: '05', label: tr(language, '논문·모델', 'Papers·models') }
+  ];
 
   useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
+
+  useEffect(() => {
+    let frame = 0;
+    const updateActiveSection = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => {
+        const marker = Math.min(160, window.innerHeight * 0.22);
+        let current: NavigationSectionId = 'top';
+        for (const id of navigationSectionIds) {
+          const section = document.getElementById(id);
+          if (section && section.getBoundingClientRect().top <= marker) current = id;
+        }
+        setActiveSection((previous) => previous === current ? previous : current);
+      });
+    };
+
+    updateActiveSection();
+    window.addEventListener('scroll', updateActiveSection, { passive: true });
+    window.addEventListener('resize', updateActiveSection);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', updateActiveSection);
+      window.removeEventListener('resize', updateActiveSection);
+    };
+  }, []);
 
   const filtered = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -902,12 +976,17 @@ export default function AttentionAtlas() {
             <aside className="get-started-locally-sidebar atlas-sidebar">
               <strong className="atlas-sidebar__title">Attention Atlas</strong>
               <nav>
-                <a href="#top"><span>00</span>{tr(language, '개요', 'Overview')}</a>
-                <a href="#atlas"><span>01</span>{tr(language, '기법', 'Techniques')}</a>
-                <a href="#compare"><span>02</span>{tr(language, '비교', 'Compare')}</a>
-                <a href="#simulator"><span>03</span>{tr(language, '계산', 'Computation')}</a>
-                <a href="#pytorch-code"><span>04</span>PyTorch</a>
-                <a href="#models"><span>05</span>{tr(language, '논문·모델', 'Papers·models')}</a>
+                {navigationItems.map((item) => (
+                  <a
+                    href={`#${item.id}`}
+                    className={activeSection === item.id ? 'is-active' : ''}
+                    aria-current={activeSection === item.id ? 'location' : undefined}
+                    onClick={() => setActiveSection(item.id)}
+                    key={item.id}
+                  >
+                    <span>{item.index}</span>{item.label}
+                  </a>
+                ))}
               </nav>
               <div className="language-switch" role="group" aria-label={tr(language, '언어 선택', 'Language selection')}>
                 <button type="button" className={language === 'ko' ? 'is-active' : ''} aria-pressed={language === 'ko'} onClick={() => setLanguage('ko')}>한국어</button>
@@ -950,7 +1029,7 @@ export default function AttentionAtlas() {
             >
               <small>{technique.year}</small>
               <i className={`family-dot family-dot--${familyColors[technique.family]}`} />
-              <span>{technique.shortName}</span>
+              <span><TechniqueShortName technique={technique} /></span>
             </button>
           ))}
         </div>
@@ -988,18 +1067,6 @@ export default function AttentionAtlas() {
             <ComparePanel />
             <Simulator technique={selected} onTechniqueChange={selectTechnique} />
             <ModelMap />
-
-            <section className="methodology">
-              <div>
-                <span className="kicker">{tr(language, '읽기 전 참고', 'Reading note')}</span>
-                <h2>{tr(language, '비교 범위와 한계', 'Scope and limits')}</h2>
-              </div>
-              <div>
-                <p>{tr(language, '복잡도는 대표 이론값입니다. 실제 속도는 시퀀스 길이, 배치, 헤드 차원, 하드웨어, 커널에 따라 달라집니다. “실전 채택”은 연결된 논문이나 기술 보고서에서 사용을 확인한 경우에만 표시합니다.', 'Complexities are representative theoretical values. Actual speed depends on sequence length, batch size, head dimension, hardware, and kernels. “Deployed” is used only when the linked paper or technical report documents adoption.')}</p>
-                <p>{tr(language, 'FlashAttention, Ring Attention, PagedAttention은 어텐션의 의미를 직접 바꾸지 않습니다. Performer, LSH, NSA, Kimi Linear는 연결이나 상태 표현을 바꾸므로 품질과 효율을 함께 검토해야 합니다.', 'FlashAttention, Ring Attention, and PagedAttention do not directly change attention semantics. Performer, LSH, NSA, and Kimi Linear change connectivity or state representation, so quality and efficiency must be evaluated together.')}</p>
-                <p>{tr(language, '2026년 9월 기준으로 원 논문·공개 모델 보고서·PyTorchKR 글을 재검토했습니다. RoPE·YaRN은 위치 인코딩, MoE는 FFN 라우팅, Mamba·Hyena·RetNet은 별도 백본 계열, H2O·SnapKV는 KV 제거 정책이므로 독립 어텐션 항목에서 제외했습니다. FlashAttention 2/3/4는 같은 정확 연산의 구현 세대로 FlashAttention 항목에 포함합니다.', 'Reviewed through September 2026 using primary papers, public model reports, and PyTorchKR articles. RoPE and YaRN are positional methods; MoE routes FFNs; Mamba, Hyena, and RetNet are separate backbone families; H2O and SnapKV are KV eviction policies. FlashAttention 2/3/4 remain implementation generations under FlashAttention.')}</p>
-              </div>
-            </section>
 
               </article>
             </div>
