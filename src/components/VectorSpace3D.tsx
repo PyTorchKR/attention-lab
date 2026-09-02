@@ -2,7 +2,8 @@ import { Component, useMemo, type CSSProperties, type ErrorInfo, type ReactNode 
 import { Canvas } from '@react-three/fiber';
 import { Html, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
-import { demoTokens, formatNumber } from '../lib/attentionMath';
+import { formatNumber } from '../lib/attentionMath';
+import type { Language } from '../data/attentionTechniqueTranslations';
 
 type Props = {
   q: number[][];
@@ -10,9 +11,11 @@ type Props = {
   v: number[][];
   weights: number[][];
   queryIndex: number;
+  tokens: string[];
+  language: Language;
 };
 
-class WebGLErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+class WebGLErrorBoundary extends Component<{ children: ReactNode; language: Language }, { failed: boolean }> {
   state = { failed: false };
 
   static getDerivedStateFromError() {
@@ -25,7 +28,7 @@ class WebGLErrorBoundary extends Component<{ children: ReactNode }, { failed: bo
 
   render() {
     if (this.state.failed) {
-      return <div className="vector-space-fallback">이 브라우저에서는 3D 보기를 사용할 수 없습니다. 오른쪽 수치 행렬은 그대로 사용할 수 있습니다.</div>;
+      return <div className="vector-space-fallback">{this.props.language === 'ko' ? '이 브라우저에서는 3D 보기를 사용할 수 없습니다. 수치 행렬은 계속 사용할 수 있습니다.' : 'The 3D view is unavailable in this browser. The numeric matrix remains available.'}</div>;
     }
     return this.props.children;
   }
@@ -75,7 +78,7 @@ function VectorArrow({
   );
 }
 
-function Scene({ q, k, v, weights, queryIndex }: Props) {
+function Scene({ q, k, v, weights, queryIndex, tokens }: Props) {
   const keyColors = ['#48b9b9', '#009999', '#6bc9c9', '#087f7f'];
   const valueIndices = [...weights[queryIndex].keys()]
     .sort((left, right) => Math.abs(weights[queryIndex][right]) - Math.abs(weights[queryIndex][left]))
@@ -97,7 +100,7 @@ function Scene({ q, k, v, weights, queryIndex }: Props) {
           key={`k-${index}`}
           vector={vector}
           color={keyColors[index]}
-          label={`K · ${demoTokens[index]}`}
+          label={`K · ${tokens[index]}`}
           weight={weights[queryIndex][index]}
         />
       ))}
@@ -106,24 +109,25 @@ function Scene({ q, k, v, weights, queryIndex }: Props) {
           key={`v-${index}`}
           vector={v[index].map((value) => value * weights[queryIndex][index])}
           color="#f08a72"
-          label={`αV · ${demoTokens[index]}`}
+          label={`αV · ${tokens[index]}`}
           weight={Math.abs(weights[queryIndex][index])}
           lengthScale={0.84}
         />
       ))}
-      <VectorArrow vector={q[queryIndex]} color="#ee4c2c" label={`Q · ${demoTokens[queryIndex]}`} lengthScale={1.12} />
+      <VectorArrow vector={q[queryIndex]} color="#ee4c2c" label={`Q · ${tokens[queryIndex]}`} lengthScale={1.12} />
       <OrbitControls makeDefault enablePan={false} minDistance={4} maxDistance={9} />
     </>
   );
 }
 
 export default function VectorSpace3D(props: Props) {
+  const caption = props.language === 'ko' ? '청록 K · 주황 αV · 드래그하여 회전' : 'Teal K · orange αV · drag to rotate';
   return (
-    <WebGLErrorBoundary>
+    <WebGLErrorBoundary language={props.language}>
       <div className="vector-space-3d">
         <div className="vector-space-3d__caption">
           <span>3D Q · K · WEIGHTED V</span>
-          <small>청록 K · 주황 αV · 드래그 회전</small>
+          <small>{caption}</small>
         </div>
         <Canvas
           frameloop="demand"

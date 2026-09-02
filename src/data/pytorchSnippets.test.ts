@@ -12,9 +12,17 @@ describe('PyTorch examples', () => {
 
   it('keeps every snippet valid Python syntax', () => {
     for (const technique of techniques) {
-      expect(() => execFileSync('python3', ['-c', 'import ast,sys; ast.parse(sys.stdin.read())'], {
-        input: getPytorchSnippet(technique)
-      }), technique.id).not.toThrow();
+      for (const language of ['ko', 'en'] as const) {
+        expect(() => execFileSync('python3', ['-c', 'import ast,sys; ast.parse(sys.stdin.read())'], {
+          input: getPytorchSnippet(technique, language)
+        }), `${technique.id}-${language}`).not.toThrow();
+      }
+    }
+  });
+
+  it('removes Korean comments from English snippets', () => {
+    for (const technique of techniques) {
+      expect(getPytorchSnippet(technique, 'en'), technique.id).not.toMatch(/[가-힣]/);
     }
   });
 

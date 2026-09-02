@@ -11,22 +11,22 @@ const canonical = new URL('/attention-visualizer/', Astro.site);
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
     <meta name="generator" content={Astro.generator} />
-    <meta name="theme-color" content="#11130f" />
+    <meta name="theme-color" content="#262626" />
     <meta
       name="description"
-      content="Self-Attention부터 MLA, FlashAttention, Native Sparse Attention까지 논문·실제 LLM·QKV 계산을 함께 탐색하는 인터랙티브 시각화"
+      content="LLM 어텐션 기법의 수식, 원 논문, 모델 적용 사례, QKV 계산을 한국어와 영어로 정리한 인터랙티브 안내서. A bilingual interactive guide to attention in LLMs."
     />
     <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL}favicon.svg`} />
     <link rel="canonical" href={canonical} />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Attention Atlas · LLM 어텐션 시각화" />
-    <meta property="og:description" content="LLM 어텐션 기법의 계보, 수식, 모델 적용 사례와 Q·K·V 계산을 한눈에 탐색하세요." />
+    <meta property="og:title" content="Attention Atlas · LLM 어텐션 기법 안내서" />
+    <meta property="og:description" content="LLM attention equations, papers, documented model use, and step-by-step Q·K·V computation in Korean and English." />
     <meta property="og:url" content={canonical} />
-    <title>Attention Atlas · LLM 어텐션 시각화</title>
+    <title>Attention Atlas · LLM 어텐션 기법 안내서</title>
   </head>
   <body>
-    <a class="skip-link" href="#atlas">본문으로 건너뛰기</a>
+    <a class="skip-link" href="#atlas">본문 / Main content</a>
     <AttentionAtlas client:load />
-    <noscript>이 페이지의 단계별 Q·K·V 시각화를 사용하려면 JavaScript를 활성화해 주세요.</noscript>
+    <noscript>단계별 Q·K·V 시각화와 언어 전환에는 JavaScript가 필요합니다. JavaScript is required for the visualization and language switch.</noscript>
   </body>
 </html>

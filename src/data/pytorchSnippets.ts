@@ -1,4 +1,5 @@
 import type { AttentionTechnique } from './attentionTechniques';
+import type { Language } from './attentionTechniqueTranslations';
 
 const manualDense = `import math
 import torch
@@ -262,22 +263,44 @@ for start in range(0, N, BLOCK):
 output = running_out / running_sum
 print(output.shape)  # 전체 softmax attention과 같은 결과`;
 
-export function getPytorchSnippet(technique: AttentionTechnique) {
-  if (technique.id === 'self-attention') return manualDense;
-  if (technique.id === 'causal-attention') return manualCausal;
+const commentTranslations: Array<[string, string]> = [
+  ['수식은 표준 attention과 같고 CUDA 실행 백엔드만 고정합니다.', 'The equation is standard attention; only the CUDA backend is fixed.'],
+  ['디코딩에서는 이 latent만 캐시', 'cache only this latent during decoding'],
+  ['교육용 핵심 구조입니다. 실제 MLA는 RoPE 분리 경로와 weight absorption을 더합니다.', 'Educational core only. Production MLA adds a separate RoPE path and weight absorption.'],
+  ['FAVOR+의 랜덤 특징 대신 흐름을 보여 주는 양의 feature map', 'Positive feature map used to show the flow instead of FAVOR+ random features'],
+  ['n×n 행렬 없이 KᵀV를 먼저 요약', 'Summarize KᵀV first without an n×n matrix'],
+  ['교육용 page-table 조회. 실제 vLLM은 이 gather를 커널 내부에서 융합합니다.', 'Educational page-table lookup. vLLM fuses this gather inside a kernel.'],
+  ['Kimi Delta Attention의 핵심인 delta-rule 상태 갱신을 단순화한 예', 'Simplified delta-rule state update at the core of Kimi Delta Attention'],
+  ['NSA의 세 경로 중 selection + sliding-window 연결을 보여 주는 교육용 골격', 'Educational selection and sliding-window paths from the three-path NSA design'],
+  ['실제 NSA는 별도의 compression 경로와 학습된 게이트도 결합합니다.', 'Production NSA also combines a compression path and learned gates.'],
+  ['Reformer는 Q와 K를 공유', 'Reformer shares Q and K'],
+  ['부호 해시를 정수 bucket id로 변환', 'Convert sign hashes to integer bucket IDs'],
+  ['한 장치에서 ring attention의 online-softmax 병합을 재현한 예', 'Reproduce ring attention online-softmax merging on one device'],
+  ['전체 softmax attention과 같은 결과', 'same result as full softmax attention']
+];
+
+function localizeSnippet(snippet: string, language: Language) {
+  if (language === 'ko') return snippet;
+  return commentTranslations.reduce((result, [korean, english]) => result.replaceAll(korean, english), snippet);
+}
+
+export function getPytorchSnippet(technique: AttentionTechnique, language: Language = 'ko') {
+  let snippet = manualCausal;
+  if (technique.id === 'self-attention') snippet = manualDense;
+  else if (technique.id === 'causal-attention') snippet = manualCausal;
   if (['multi-head-attention', 'multi-query-attention', 'grouped-query-attention'].includes(technique.id)) {
-    return headSharing(technique.shortName);
+    snippet = headSharing(technique.shortName);
   }
-  if (technique.id === 'multi-head-latent-attention') return mla;
-  if (technique.id === 'sliding-window-attention') return sparsePattern('sliding');
-  if (technique.id === 'local-global-attention') return sparsePattern('local-global');
-  if (technique.id === 'performer') return performer;
-  if (technique.id === 'flash-attention') return flash;
-  if (technique.id === 'paged-attention') return paged;
-  if (technique.id === 'lsh-attention') return lsh;
-  if (technique.id === 'ring-attention') return ring;
-  if (technique.id === 'differential-attention') return differential;
-  if (technique.id === 'native-sparse-attention') return nativeSparse;
-  if (technique.id === 'kimi-linear') return deltaRule;
-  return manualCausal;
+  else if (technique.id === 'multi-head-latent-attention') snippet = mla;
+  else if (technique.id === 'sliding-window-attention') snippet = sparsePattern('sliding');
+  else if (technique.id === 'local-global-attention') snippet = sparsePattern('local-global');
+  else if (technique.id === 'performer') snippet = performer;
+  else if (technique.id === 'flash-attention') snippet = flash;
+  else if (technique.id === 'paged-attention') snippet = paged;
+  else if (technique.id === 'lsh-attention') snippet = lsh;
+  else if (technique.id === 'ring-attention') snippet = ring;
+  else if (technique.id === 'differential-attention') snippet = differential;
+  else if (technique.id === 'native-sparse-attention') snippet = nativeSparse;
+  else if (technique.id === 'kimi-linear') snippet = deltaRule;
+  return localizeSnippet(snippet, language);
 }
