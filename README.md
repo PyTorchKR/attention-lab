@@ -6,22 +6,25 @@
 
 - 2017년 Self-Attention부터 MQA, GQA, MLA, 희소·선형 어텐션까지 계보 탐색
 - 기법별 설명, 수식, 복잡도, 장단점, 대표 논문, 적용 모델 근거
+- 상세 설명에서 입력 → Q/K/V → 가중치 → 출력으로 이어지는 한 토큰의 축약 연산 경로
 - Q/K/V 투영 → 점수 → 마스크 → softmax → 가중합의 5단계 실시간 계산
+- 각 Key의 유사도와 대응 Value, 가중 기여 벡터 αV를 연결해 읽는 연산 지도
 - Q/K/V 벡터별 norm을 0.25×–2.0×로 바꾸는 실험
-- React Three Fiber 기반 Q·K 3D 벡터 공간
+- React Three Fiber 기반 Q·K·가중 Value 3D 벡터 공간
 - 두 기법의 계산량·메모리·KV 캐시 비교
 - 선택한 기법에 맞춰 바뀌는 PyTorch 예제와 코드 복사
+- PyTorchKR의 주황·차콜·밝은 회색 팔레트를 참고한 학습 문서형 UI
 
 ## 기술 구성
 
-- Astro 6 정적 사이트
+- Astro 7 정적 사이트
 - React 19 인터랙션
 - Three.js + React Three Fiber 3D 벡터 시각화
 - KaTeX 수식 렌더링
 - Vitest 계산·콘텐츠·Python 문법 검증
 - GitHub Actions + GitHub Pages 배포
 
-행렬, 마스크, softmax는 값 비교가 쉬운 HTML 기반 2D로 유지하고, 벡터의 방향과 내적처럼 공간 표현이 학습에 도움이 되는 부분만 3D로 구성했습니다. Three.js 코드는 별도 지연 청크로 로드됩니다.
+행렬, 마스크, softmax는 값 비교가 쉬운 HTML 기반 2D로 유지하고, 벡터의 방향과 내적, 가중 Value의 기여처럼 공간 표현이 학습에 도움이 되는 부분만 3D로 구성했습니다. Three.js 코드는 별도 지연 청크로 로드됩니다.
 
 ## 로컬 실행
 

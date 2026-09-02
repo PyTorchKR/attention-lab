@@ -101,6 +101,93 @@ function TechniqueCard({
   );
 }
 
+type VectorTone = 'input' | 'q' | 'k' | 'v' | 'output';
+
+function MiniVector({ values, tone, label }: { values: number[]; tone: VectorTone; label: string }) {
+  return (
+    <span className={`mini-vector mini-vector--${tone}`} role="img" aria-label={`${label}: ${values.map(formatNumber).join(', ')}`}>
+      {values.map((value, index) => (
+        <i key={index} className={value < 0 ? 'is-negative' : ''}>
+          <b style={{ '--vector-fill': `${Math.min(Math.abs(value) / 2.4, 1) * 50}%` } as React.CSSProperties} />
+        </i>
+      ))}
+    </span>
+  );
+}
+
+function VectorBars({ values, tone, label }: { values: number[]; tone: VectorTone; label: string }) {
+  return (
+    <div className={`vector-bars vector-bars--${tone}`} role="img" aria-label={`${label}: ${values.map(formatNumber).join(', ')}`}>
+      {values.map((value, index) => (
+        <span key={index}>
+          <small>d{index + 1}</small>
+          <i><b className={value < 0 ? 'is-negative' : ''} style={{ '--vector-width': `${Math.min(Math.abs(value) / 2.4, 1) * 50}%` } as React.CSSProperties} /></i>
+          <em>{formatNumber(value)}</em>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function DetailFlowPreview({ technique }: { technique: AttentionTechnique }) {
+  const queryIndex = demoTokens.length - 1;
+  const simulation = simulateAttention(technique.simulator, 2);
+  const weights = simulation.weights[queryIndex];
+
+  return (
+    <div className="detail-flow-preview">
+      <div className="detail-flow-preview__header">
+        <div>
+          <span className="section-label">ONE TOKEN · FULL ATTENTION PATH</span>
+          <strong>“{demoTokens[queryIndex]}”가 문맥을 읽는 경로</strong>
+        </div>
+        <a href="#simulator">숫자를 바꿔 실험하기 <span aria-hidden="true">↓</span></a>
+      </div>
+      <div className="detail-flow-preview__track" aria-label={`${technique.shortName} 축약 연산 흐름`}>
+        <div className="detail-flow-node">
+          <small>01 · INPUT</small>
+          <b>{demoTokens[queryIndex]}</b>
+          <MiniVector values={demoEmbeddings[queryIndex]} tone="input" label="입력 임베딩" />
+        </div>
+        <span className="detail-flow-arrow" aria-hidden="true">→</span>
+        <div className="detail-flow-node detail-flow-node--kv">
+          <small>02 · QUERY ↔ KV</small>
+          <div className="detail-flow-query"><b>Q</b><MiniVector values={simulation.q[queryIndex]} tone="q" label="Query 벡터" /></div>
+          <div className="detail-kv-bank">
+            {demoTokens.map((token, index) => (
+              <span key={token}>
+                <em>{token}</em>
+                <MiniVector values={simulation.k[index]} tone="k" label={`${token} Key 벡터`} />
+                <MiniVector values={simulation.v[index]} tone="v" label={`${token} Value 벡터`} />
+              </span>
+            ))}
+          </div>
+        </div>
+        <span className="detail-flow-arrow" aria-hidden="true">→</span>
+        <div className="detail-flow-node">
+          <small>03 · ATTENTION α</small>
+          <div className="detail-weight-stack">
+            {weights.map((weight, index) => (
+              <span key={demoTokens[index]}>
+                <em>{demoTokens[index]}</em>
+                <i><b className={weight < 0 ? 'is-negative' : ''} style={{ width: `${Math.min(Math.abs(weight) * 100, 100)}%` }} /></i>
+                <strong>{formatNumber(weight)}</strong>
+              </span>
+            ))}
+          </div>
+        </div>
+        <span className="detail-flow-arrow" aria-hidden="true">→</span>
+        <div className="detail-flow-node detail-flow-node--output">
+          <small>04 · Σ αV</small>
+          <b>문맥이 섞인 출력</b>
+          <MiniVector values={simulation.output[queryIndex]} tone="output" label="어텐션 출력 벡터" />
+        </div>
+      </div>
+      <p>청록은 Key, 주황은 Value입니다. 현재 Query가 각 Key에 매긴 비율만큼 대응하는 Value가 최종 출력에 섞입니다.</p>
+    </div>
+  );
+}
+
 function DetailPanel({ technique }: { technique: AttentionTechnique }) {
   return (
     <article className="detail-panel" key={technique.id}>
@@ -123,6 +210,8 @@ function DetailPanel({ technique }: { technique: AttentionTechnique }) {
         <span>직관</span>
         <p>{technique.intuition}</p>
       </div>
+
+      <DetailFlowPreview technique={technique} />
 
       <div className="formula-card">
         <div className="section-label">FORMULA</div>
@@ -255,6 +344,90 @@ function HeadDiagram({ technique }: { technique: AttentionTechnique }) {
   );
 }
 
+function AttentionJourney({
+  simulation,
+  queryIndex,
+  step,
+  onStepChange
+}: {
+  simulation: ReturnType<typeof simulateAttention>;
+  queryIndex: number;
+  step: number;
+  onStepChange: (step: number) => void;
+}) {
+  const queryToken = demoTokens[queryIndex];
+  return (
+    <div className="attention-journey">
+      <div className="attention-journey__header">
+        <div>
+          <span className="section-label">LIVE COMPUTATION MAP</span>
+          <strong>“{queryToken}” 한 토큰의 전체 연산 경로</strong>
+        </div>
+        <p aria-live="polite"><b>현재 {step + 1}단계</b> · {steps[step].label}</p>
+      </div>
+      <div className="attention-journey__track" role="tablist" aria-label="어텐션 계산 단계와 현재 값">
+        <button type="button" role="tab" aria-selected={step === 0} className={step === 0 ? 'is-active' : ''} onClick={() => onStepChange(0)}>
+          <small>01 · INPUT</small>
+          <strong>{queryToken}</strong>
+          <MiniVector values={demoEmbeddings[queryIndex]} tone="input" label={`${queryToken} 입력 임베딩`} />
+          <span>토큰 → 벡터 X</span>
+        </button>
+
+        <button type="button" role="tab" aria-selected={step === 1} className={step === 1 ? 'is-active' : ''} onClick={() => onStepChange(1)}>
+          <small>02 · PROJECT</small>
+          <div className="journey-query"><b>Q</b><MiniVector values={simulation.q[queryIndex]} tone="q" label={`${queryToken} Query`} /></div>
+          <div className="journey-kv-bank">
+            {demoTokens.map((token, index) => (
+              <span key={token}>
+                <em>{index + 1}</em>
+                <MiniVector values={simulation.k[index]} tone="k" label={`${token} Key`} />
+                <MiniVector values={simulation.v[index]} tone="v" label={`${token} Value`} />
+              </span>
+            ))}
+          </div>
+          <span>Q로 K를 찾고 V를 가져옴</span>
+        </button>
+
+        <button type="button" role="tab" aria-selected={step === 2} className={step === 2 ? 'is-active' : ''} onClick={() => onStepChange(2)}>
+          <small>03 · SCORE</small>
+          <div className="journey-score-list">
+            {simulation.rawScores[queryIndex].map((score, index) => (
+              <span key={demoTokens[index]}><em>Q·K{index + 1}</em><b>{formatNumber(score)}</b></span>
+            ))}
+          </div>
+          <span>QKᵀ / √dₖ</span>
+        </button>
+
+        <button type="button" role="tab" aria-selected={step === 3} className={step === 3 ? 'is-active' : ''} onClick={() => onStepChange(3)}>
+          <small>04 · SOFTMAX</small>
+          <div className="journey-weight-list">
+            {simulation.weights[queryIndex].map((weight, index) => (
+              <span key={demoTokens[index]}>
+                <em>{demoTokens[index]}</em>
+                <i><b className={weight < 0 ? 'is-negative' : ''} style={{ width: `${Math.min(Math.abs(weight) * 100, 100)}%` }} /></i>
+                <strong>{formatNumber(weight)}</strong>
+              </span>
+            ))}
+          </div>
+          <span>허용된 연결을 비율 α로</span>
+        </button>
+
+        <button type="button" role="tab" aria-selected={step === 4} className={step === 4 ? 'is-active' : ''} onClick={() => onStepChange(4)}>
+          <small>05 · OUTPUT</small>
+          <strong>Σ αV</strong>
+          <MiniVector values={simulation.output[queryIndex]} tone="output" label={`${queryToken} 어텐션 출력`} />
+          <span>문맥이 섞인 새 표현</span>
+        </button>
+      </div>
+      <div className="attention-journey__legend" aria-label="벡터 색상 범례">
+        <span><i className="legend-q" /> Query · 찾는 기준</span>
+        <span><i className="legend-k" /> Key · 비교할 표지</span>
+        <span><i className="legend-v" /> Value · 섞을 내용</span>
+      </div>
+    </div>
+  );
+}
+
 function Simulator({ technique, onTechniqueChange }: { technique: AttentionTechnique; onTechniqueChange: (id: string) => void }) {
   const [step, setStep] = useState(0);
   const [queryIndex, setQueryIndex] = useState(3);
@@ -374,21 +547,7 @@ function Simulator({ technique, onTechniqueChange }: { technique: AttentionTechn
         </div>
       )}
 
-      <div className="stepper" role="tablist" aria-label="어텐션 계산 단계">
-        {steps.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={step === item.id ? 'is-active' : step > item.id ? 'is-done' : ''}
-            onClick={() => setStep(item.id)}
-            role="tab"
-            aria-selected={step === item.id}
-          >
-            <b>0{item.id + 1}</b>
-            <span>{item.title}<small>{item.label}</small></span>
-          </button>
-        ))}
-      </div>
+      <AttentionJourney simulation={simulation} queryIndex={queryIndex} step={step} onStepChange={setStep} />
 
       <div className="lab-stage">
         <div className="lab-stage__main">
@@ -400,13 +559,18 @@ function Simulator({ technique, onTechniqueChange }: { technique: AttentionTechn
                   <button type="button" key={token} className={index === queryIndex ? 'is-query' : ''} onClick={() => setQueryIndex(index)}>
                     <small>x{index + 1}</small>
                     <strong>{token}</strong>
+                    <MiniVector values={demoEmbeddings[index]} tone="input" label={`${token} 입력 임베딩`} />
                     <Vector values={demoEmbeddings[index]} />
                   </button>
                 ))}
               </div>
+              <div className="selected-vector-detail">
+                <span><small>현재 Query 경로</small><strong>{demoTokens[queryIndex]}의 입력 X</strong></span>
+                <VectorBars values={demoEmbeddings[queryIndex]} tone="input" label={`${demoTokens[queryIndex]} 입력 임베딩`} />
+              </div>
               <div className="stage-explain">
                 <Formula latex={String.raw`X\in\mathbb{R}^{n\times d_{model}}`} />
-                <p>데모에서는 흐름을 읽기 쉽도록 토큰당 2차원 임베딩을 사용합니다. 실제 LLM은 수천 차원을 사용합니다.</p>
+                <p>데모에서는 흐름을 읽기 쉽도록 토큰당 3차원 임베딩을 사용합니다. 실제 LLM은 보통 훨씬 큰 차원을 사용합니다.</p>
               </div>
             </div>
           )}
@@ -420,7 +584,9 @@ function Simulator({ technique, onTechniqueChange }: { technique: AttentionTechn
                     <div><b>{key.toUpperCase()}</b><span>{key === 'q' ? '무엇을 찾나' : key === 'k' ? '어떤 표지인가' : '무슨 내용인가'}</span></div>
                     {simulation[key].map((vector, index) => (
                       <p className={index === queryIndex ? 'is-query' : ''} key={index}>
-                        <span>{demoTokens[index]}</span><Vector values={vector} />
+                        <span>{demoTokens[index]}</span>
+                        <MiniVector values={vector} tone={key} label={`${demoTokens[index]} ${key.toUpperCase()} 벡터`} />
+                        <Vector values={vector} />
                       </p>
                     ))}
                   </div>
@@ -435,16 +601,39 @@ function Simulator({ technique, onTechniqueChange }: { technique: AttentionTechn
               <div className="stage-caption"><span>SCORE</span><h3>Query와 모든 Key의 유사도를 잽니다</h3></div>
               <div className="score-views">
                 <Suspense fallback={<div className="vector-space-fallback">3D 벡터 공간을 불러오는 중입니다…</div>}>
-                  <VectorSpace3D q={simulation.q} k={simulation.k} weights={simulation.weights} queryIndex={queryIndex} />
+                  <VectorSpace3D q={simulation.q} k={simulation.k} v={simulation.v} weights={simulation.weights} queryIndex={queryIndex} />
                 </Suspense>
                 <div className="score-matrix-view">
                   <span className="matrix-title">수치로 보는 QKᵀ / √dₖ</span>
                   <Matrix values={simulation.rawScores} queryIndex={queryIndex} />
                 </div>
               </div>
+              <div className="key-match-ledger">
+                <div className="key-match-ledger__header">
+                  <span>KEY MATCH LEDGER</span>
+                  <p><b>Q · {demoTokens[queryIndex]}</b>가 각 Key를 비교한 뒤, 같은 토큰의 Value를 얼마나 가져올지 결정합니다.</p>
+                </div>
+                <div className="key-match-ledger__rows">
+                  {demoTokens.map((token, index) => {
+                    const allowed = Number.isFinite(simulation.maskedScores[queryIndex][index]);
+                    const weight = simulation.weights[queryIndex][index];
+                    return (
+                      <div className={allowed ? '' : 'is-masked'} key={token}>
+                        <strong>K{index + 1}<small>{token}</small></strong>
+                        <MiniVector values={simulation.k[index]} tone="k" label={`${token} Key 벡터`} />
+                        <span className="key-match-dot">Q·K <b>{formatNumber(simulation.rawScores[queryIndex][index])}</b></span>
+                        <span className="key-match-weight"><i><b style={{ width: `${Math.min(Math.abs(weight) * 100, 100)}%` }} /></i><em>α {formatNumber(weight)}</em></span>
+                        <MiniVector values={simulation.v[index]} tone="v" label={`${token} Value 벡터`} />
+                        <small>{allowed ? 'V 후보' : 'MASKED'}</small>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
               <div className="stage-explain">
                 <Formula latex={String.raw`s_{ij}=\frac{q_i\cdot k_j}{\sqrt{d_k}}`} />
                 <p>밝을수록 내적이 큽니다. 현재 선택한 <b>{demoTokens[queryIndex]}</b> 행을 따라가 보세요.</p>
+                <p>3D 장면의 주황색 αV는 최종 혼합 기여를 같은 데모 좌표에 겹쳐 보여주는 교육용 표현입니다.</p>
               </div>
             </div>
           )}
@@ -474,11 +663,18 @@ function Simulator({ technique, onTechniqueChange }: { technique: AttentionTechn
               <div className="blend-equation">
                 {simulation.weights[queryIndex].map((weight, index) => (
                   <div className="blend-term" key={index} style={{ opacity: Math.max(0.28, Math.abs(weight) * 1.8) }}>
-                    <b>{formatNumber(weight)}</b><span>×</span><Vector values={simulation.v[index]} /><small>{demoTokens[index]}</small>
+                    <div><b>α {formatNumber(weight)}</b><span>× V{index + 1}</span><small>{demoTokens[index]}</small></div>
+                    <VectorBars values={simulation.v[index]} tone="v" label={`${demoTokens[index]} Value 벡터`} />
+                    <span className="blend-contribution">기여 벡터</span>
+                    <VectorBars values={simulation.v[index].map((value) => value * weight)} tone="output" label={`${demoTokens[index]}의 가중 Value 기여`} />
                   </div>
                 ))}
                 <span className="blend-equals">=</span>
-                <div className="output-vector"><small>새 {demoTokens[queryIndex]} 표현</small><Vector values={simulation.output[queryIndex]} /></div>
+                <div className="output-vector">
+                  <small>새 {demoTokens[queryIndex]} 표현</small>
+                  <VectorBars values={simulation.output[queryIndex]} tone="output" label={`${demoTokens[queryIndex]} 어텐션 출력`} />
+                  <Vector values={simulation.output[queryIndex]} />
+                </div>
               </div>
               <div className="stage-explain">
                 <Formula latex={String.raw`o_i=\sum_j \alpha_{ij}v_j`} />
@@ -621,7 +817,21 @@ export default function AttentionAtlas() {
 
   return (
     <main className="atlas-shell">
-      <section className="atlas-hero">
+      <header className="atlas-header">
+        <a className="atlas-header__brand" href="#top" aria-label="Attention Atlas 처음으로">
+          <i aria-hidden="true" />
+          <span><strong>Attention Atlas</strong><small>PyTorchKR Learning Lab</small></span>
+        </a>
+        <nav aria-label="주요 섹션">
+          <a href="#atlas">기법</a>
+          <a href="#compare">비교</a>
+          <a href="#simulator">연산 시각화</a>
+          <a href="#pytorch-code">PyTorch 코드</a>
+          <a href="#models">논문 · 모델</a>
+        </nav>
+      </header>
+
+      <section className="atlas-hero" id="top">
         <div className="hero-grid" aria-hidden="true" />
         <div className="hero-orbit hero-orbit--one" aria-hidden="true" />
         <div className="hero-orbit hero-orbit--two" aria-hidden="true" />

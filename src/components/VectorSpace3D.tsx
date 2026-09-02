@@ -7,6 +7,7 @@ import { demoTokens, formatNumber } from '../lib/attentionMath';
 type Props = {
   q: number[][];
   k: number[][];
+  v: number[][];
   weights: number[][];
   queryIndex: number;
 };
@@ -74,15 +75,18 @@ function VectorArrow({
   );
 }
 
-function Scene({ q, k, weights, queryIndex }: Props) {
-  const colors = ['#77e6ff', '#ff9268', '#b99cff', '#55d6a8'];
+function Scene({ q, k, v, weights, queryIndex }: Props) {
+  const keyColors = ['#48b9b9', '#009999', '#6bc9c9', '#087f7f'];
+  const valueIndices = [...weights[queryIndex].keys()]
+    .sort((left, right) => Math.abs(weights[queryIndex][right]) - Math.abs(weights[queryIndex][left]))
+    .slice(0, 2);
   return (
     <>
-      <color attach="background" args={['#10140e']} />
-      <fog attach="fog" args={['#10140e', 7, 12]} />
+      <color attach="background" args={['#171717']} />
+      <fog attach="fog" args={['#171717', 7, 12]} />
       <ambientLight intensity={1.4} />
-      <pointLight position={[3, 5, 4]} intensity={10} color="#d5ff4f" />
-      <gridHelper args={[8, 8, '#475038', '#252b20']} position={[0, -0.02, 0]} />
+      <pointLight position={[3, 5, 4]} intensity={10} color="#ee4c2c" />
+      <gridHelper args={[8, 8, '#575757', '#2d2d2d']} position={[0, -0.02, 0]} />
       <axesHelper args={[1.25]} />
       <mesh>
         <sphereGeometry args={[0.075, 24, 24]} />
@@ -92,12 +96,22 @@ function Scene({ q, k, weights, queryIndex }: Props) {
         <VectorArrow
           key={`k-${index}`}
           vector={vector}
-          color={colors[index]}
+          color={keyColors[index]}
           label={`K · ${demoTokens[index]}`}
           weight={weights[queryIndex][index]}
         />
       ))}
-      <VectorArrow vector={q[queryIndex]} color="#d5ff4f" label={`Q · ${demoTokens[queryIndex]}`} lengthScale={1.12} />
+      {valueIndices.map((index) => (
+        <VectorArrow
+          key={`v-${index}`}
+          vector={v[index].map((value) => value * weights[queryIndex][index])}
+          color="#f08a72"
+          label={`αV · ${demoTokens[index]}`}
+          weight={Math.abs(weights[queryIndex][index])}
+          lengthScale={0.84}
+        />
+      ))}
+      <VectorArrow vector={q[queryIndex]} color="#ee4c2c" label={`Q · ${demoTokens[queryIndex]}`} lengthScale={1.12} />
       <OrbitControls makeDefault enablePan={false} minDistance={4} maxDistance={9} />
     </>
   );
@@ -108,8 +122,8 @@ export default function VectorSpace3D(props: Props) {
     <WebGLErrorBoundary>
       <div className="vector-space-3d">
         <div className="vector-space-3d__caption">
-          <span>3D VECTOR SPACE</span>
-          <small>드래그 회전 · 휠 확대</small>
+          <span>3D Q · K · WEIGHTED V</span>
+          <small>청록 K · 주황 αV · 드래그 회전</small>
         </div>
         <Canvas
           frameloop="demand"

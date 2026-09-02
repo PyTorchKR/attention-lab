@@ -42,6 +42,18 @@ describe('attention simulation', () => {
     simulation.output.forEach((vector) => expect(vector).toHaveLength(3));
   });
 
+  it('builds each output component from the displayed attention weights and Value vectors', () => {
+    const simulation = simulateAttention('causal');
+    const queryIndex = 3;
+    simulation.output[queryIndex].forEach((component, dimension) => {
+      const expected = simulation.weights[queryIndex].reduce(
+        (sum, weight, valueIndex) => sum + weight * simulation.v[valueIndex][dimension],
+        0
+      );
+      expect(component).toBeCloseTo(expected);
+    });
+  });
+
   it('recomputes scores when an individual Q or K magnitude changes', () => {
     const baseline = simulateAttention('causal');
     const scaledKey = simulateAttention('causal', 2, {
