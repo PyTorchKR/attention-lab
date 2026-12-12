@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="셀프 어텐션부터 최신 LLM의 희소·선형 어텐션까지, 토큰 연결과 가중치 행렬을 단계별로 탐색하고 논문과 적용 모델을 비교합니다."
+    />
+    <title>Attention Lab</title>
+    <link rel="icon" href="logo.svg" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <button class="icon mobile" id="menu" aria-label="기법 목록 열기" data-icon="menu"></button>
+      <a href="#self" class="brand"><img src="logo.svg" width="36" height="36" alt="" />Attention Lab</a>
+      <nav aria-label="주 메뉴">
+        <a id="labNav" href="#self" data-icon="network">시각화</a>
+        <a id="compareNav" href="#compare" data-icon="compare">기법 비교</a>
+        <a id="libraryNav" href="#library" data-icon="book">논문·모델</a>
+      </nav>
+      <div class="tools">
+        <button id="help" data-icon="help" aria-label="사용 가이드"><span>사용 가이드</span></button>
+        <button id="theme" class="icon" aria-label="밝은 테마로 전환" data-icon="sun"></button>
+      </div>
+    </header>
+    <div class="veil"></div>
+    <aside aria-label="어텐션 기법 목록">
+      <div class="sidehead">
+        <div class="side-title">
+          <strong>어텐션 기법</strong><span id="count"></span>
+          <button class="icon mobile" id="closeMenu" aria-label="기법 목록 닫기" data-icon="close"></button>
+        </div>
+        <label class="search" data-icon="search">
+          <input
+            id="search"
+            type="search"
+            placeholder="기법 검색"
+            autocomplete="off"
+            aria-label="기법 또는 모델 검색"
+          />
+          <kbd>/</kbd>
+        </label>
+      </div>
+      <div id="list"></div>
+    </aside>
+    <main></main>
+    <dialog id="guide" aria-labelledby="guideTitle">
+      <form method="dialog"><button aria-label="닫기" class="icon" data-icon="close"></button></form>
+      <h2 id="guideTitle">사용 가이드</h2>
+      <h3>한 단어에서 시작하세요</h3>
+      <p>
+        위쪽에서 단어를 선택하면 아래쪽에 그 단어가 참고한 정보가 표시됩니다. 선이 굵을수록 영향이 큽니다.
+        숫자와 색은 아래 토큰과 연결됩니다.
+      </p>
+      <h3>질문부터 출력까지</h3>
+      <p>
+        Q(Query)는 찾고 싶은 정보, K(Key)는 비교할 단서, V(Value)는 가져올 내용입니다. 재생 버튼이나 방향키로
+        단계를 옮기고, 행렬에서 칸을 눌러 특정 두 토큰의 계산을 확인하세요.
+      </p>
+      <h3>예제의 범위</h3>
+      <p>
+        여섯 단어를 각각 한 토큰으로 보고 직접 정한 작은 벡터로 계산합니다. 표시된 수치는 학습된 모델의 실제
+        가중치가 아닙니다. 헤드와 층은 한 번에 하나씩 보여 주며, 압축·라우팅·게이트는 원리를 설명하기 위한
+        축소 예시입니다. 행렬은 비교를 위해 전체를 펼쳐 보여 줍니다.
+      </p>
+      <p>
+        논문·모델 목록의 연도는 연결한 대표 논문의 첫 공개 연도입니다. 공개된 기술 자료를 기준으로 하며 비공개
+        구조나 모든 파생 구현을 포함하지는 않습니다.
+      </p>
+      <div class="shortcuts">
+        <kbd>/</kbd> 검색 <kbd>←</kbd><kbd>→</kbd> 단계 이동 <kbd>Space</kbd> 재생·정지
+      </div>
+    </dialog>
+  </body>
+</html>

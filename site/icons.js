@@ -1,0 +1,32 @@
+const paths = {
+  network:
+    'M5 8v8m3-10h8M8 18h8m-9-10 10 8M7 16 17 8 M7.5 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0 M21.5 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0 M7.5 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0 M21.5 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
+  compare: 'M12 2v20 M8 5H4q-2 0-2 2v10q0 2 2 2h4 M16 5h4q2 0 2 2v10q0 2-2 2h-4',
+  book: 'M12 6Q8 3 2 5v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14',
+  help: 'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0 M9 9c0-3.5 6-3.5 6 0 0 2.5-3 2-3 5 M12 17h.01',
+  sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4',
+  moon: 'M20.8 14A9.1 9.1 0 0 1 10 3a9.15 9.15 0 1 0 10.8 11Z',
+  search: 'M17.5 10.5a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M16 16l5 5',
+  arrow: 'M5 12h14 M14 7l5 5-5 5',
+  down: 'm6 9 6 6 6-6',
+  grid: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  expand: 'M9 4H4v5M15 4h5v5M9 20H4v-5m11 5h5v-5',
+  shrink: 'M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5',
+  play: 'M6 4Q6 2 8 3l13 8q1 1 0 2L8 21q-2 1-2-1z',
+  pause: 'M6 4h4v16H6zM14 4h4v16h-4z',
+  prev: 'M5 5v14 M19 5 9 12l10 7z',
+  next: 'M19 5v14 M5 5l10 7-10 7z',
+  reset: 'M3.5 11a8.5 8.5 0 1 1 2.2 7M3.5 5v6H9',
+  doc: 'M14 2H6q-2 0-2 2v16q0 2 2 2h12q2 0 2-2V8z M14 2v6h6M8 12h8m-8 4h6',
+  external: 'M6 18 18 6M7 6h11v11',
+  pointer: 'M5 3l6 17 2-7 7-2z M13 13l7 7',
+  menu: 'M3 5h18M3 12h18M3 19h18',
+  close: 'M5 5l14 14M5 19 19 5',
+  layers: 'm12 3 10 5-10 5L2 8z M2 12l10 5 10-5M2 16l10 5 10-5',
+  bulb: 'M9 21h6M9 17q0-2-2-4a7 7 0 1 1 10 0q-2 2-2 4z',
+  download: 'M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5',
+  list: 'M8 5h13M8 12h13M8 19h13M3 5h.2M3 12h.2M3 19h.2',
+  info: 'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0 M12 11v5m0-9v.1',
+}
+export const icon = (id, size = 18) =>
+  `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="${['play', 'pause'].includes(id) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[id]}"/></svg>`
