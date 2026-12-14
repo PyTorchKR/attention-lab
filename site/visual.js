@@ -216,7 +216,7 @@ export function galleryCard(method, model) {
     .join('')
   return `<div class="gallery-tile">
     <a class="gallery-card" href="#${id}">
-      <div class="card-title">${method.title} <small>${method.year}</small></div>
+      <div class="card-title">${method.title} <small>${method.year}.${method.source.slice(2, 4)}</small></div>
       ${architecture(method, model)}
       <div class="thumbnail" aria-hidden="true">${grid}</div>
       <p>${method.summary}</p>

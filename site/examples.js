@@ -1,4 +1,6 @@
 // Small, runnable NumPy equivalents of the selected row in math.js.
+import { WQ, WK, WV } from './math.js'
+
 const grouped = `def blocks(ids, size=2):
     return [ids[t:t+size] for t in range(0, len(ids), size)]
 
@@ -49,7 +51,7 @@ out = softmax(scores[i]) @ V`,
   causal: `${scores}
 masked = np.where(j <= i, s, -np.inf)
 out = softmax(masked) @ V`,
-  cross: `q = X[i, :2]  # decoder
+  cross: `q = X[i] @ W_Q  # decoder
 K, V = project(Y, 0)  # encoder
 out = softmax(K @ q / np.sqrt(2)) @ V`,
   mha: `K, V = project(X, h)
@@ -314,9 +316,7 @@ def rotate(x, a):
     return np.stack([c*u - s*v, s*u + c*v], axis=-1)
 
 def project(x, group):
-    a, b, c, d = x.T
-    v = np.stack([0.7*a - 0.3*d, 0.4*b + 0.6*c], axis=1)
-    return rotate(x[:, 2:], -0.5*group), rotate(v, 0.5*group)
+    return x @ rotate(W_K, -0.5*group), x @ rotate(W_V, 0.5*group)
 
 def unit(x):
     return x / np.linalg.norm(x, axis=-1, keepdims=True)
@@ -326,10 +326,13 @@ def sigmoid(x):
 
 X = ${array(inputs)}
 Y = ${source === inputs ? 'X' : array(source)}
+W_Q = ${array(WQ)}
+W_K = ${array(WK)}
+W_V = ${array(WV)}
 i, h = ${query}, ${head}
 j = np.arange(len(Y))
 past = j[j <= i]
-Q = rotate(X[:, :2], h * 0.64)
+Q = X @ rotate(W_Q, h * 0.64)
 K, V = project(Y, ${kv})
 q = Q[i]
 

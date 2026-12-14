@@ -1,6 +1,5 @@
 import { t } from './language.js'
-// Tiny, deterministic inputs. The two coordinate pairs of X act as Q and K
-// projections. They illustrate arithmetic, not the tokenizer or weights of an LLM.
+// Tiny, deterministic input vectors and projection weights for the worked examples.
 export const samples = [
   ['The cat sat on the mat', '그 고양이는 매트 위에 앉아 있었다'],
   ['작은 고양이가 창가에서 새를 보고 있어요', 'The kitten watches birds from inside'],
@@ -58,7 +57,12 @@ const top = (list, score, k = 1) =>
     .slice()
     .sort((a, b) => score(b) - score(a))
     .slice(0, k)
-export const fmt = (x) => (Number.isFinite(x) ? (Math.abs(x) < 0.005 ? 0 : x).toFixed(2) : '−∞')
+// Remove binary round-off at decimal ties such as 0.7 × 1.5 − 0.3 × 0.85.
+export function round(x, digits) {
+  const scale = 10 ** digits
+  return (Math.sign(x) * Math.round(Number((Math.abs(x) * scale).toPrecision(14)))) / scale
+}
+export const fmt = (x) => (Number.isFinite(x) ? round(x, 2).toFixed(2) : '−∞')
 export const vec = (x) => '[' + x.map(fmt).join(', ') + ']'
 export function softmax(a) {
   const m = Math.max(...a)
@@ -218,20 +222,38 @@ function memory(id, q, keys, i, head, values) {
   }
 }
 
+export const WQ = [[1, 0], [0, 1], [0, 0], [0, 0]]
+export const WK = [[0, 0], [0, 0], [1, 0], [0, 1]]
+export const WV = [[0.7, 0], [0, 0.4], [0, 0.6], [-0.3, 0]]
+
+// Fold the example's head rotation into the columns of W. Keep the linear
+// result separate from later operations such as normalization and RoPE.
+function projection(input, base, angle = 0) {
+  const weights = angle ? base.map((row) => rotate(row, angle)) : base
+  return { input, base, angle, weights, result: input.map((row) => mix(row, weights)) }
+}
+
 function project(id, sample, head) {
   const words = samples[sample][0].split(' ')
   const inputs = X[sample]
   const source = cross(id) ? X[(sample + 1) % X.length] : inputs
   const layer = belongs(id, 'cla alternating csa2')
   const kv = id === 'mqa' ? 0 : id === 'gqa' || id === 'msa' ? Math.floor(head / 2) : layer ? 0 : head
-  let queries = inputs.map(([a, b]) => rotate([a, b], head * 0.64))
-  let keys = source.map(([, , a, b]) => rotate([a, b], -kv * 0.5))
-  let values = source.map(([a, b, c, d]) => rotate([0.7 * a - 0.3 * d, 0.4 * b + 0.6 * c], kv * 0.5))
+  let Q = projection(inputs, WQ, head * 0.64)
+  let K = projection(source, WK, -kv * 0.5)
+  let V = projection(source, WV, kv * 0.5)
   let setup = 'X → Q, K, V',
     note = t(
       '예제 입력의 앞 두 성분은 Q, 뒤 두 성분은 K로 읽습니다. V는 네 성분의 선형 조합입니다.',
       'The first two input components give Q and the last two give K. V is a linear combination of all four.',
     )
+  if (cross(id)) {
+    setup = 'X → Q · Y → K, V'
+    note = t(
+      '디코더 입력 X에서 질문을 만들고, 인코더 입력 Y에서 키와 값을 만듭니다.',
+      'The decoder input X supplies the queries. The encoder input Y supplies the keys and values.',
+    )
+  }
   if (multi(id)) {
     setup = layer
       ? t('층 ', 'Layer ') +
@@ -249,9 +271,10 @@ function project(id, sample, head) {
             )
   }
   if (id === 'mla') {
-    const c = source.map(([a, b, x, y]) => 0.5 * a + 0.3 * x + 0.2 * y)
-    keys = c.map((v) => rotate([v, 0.7 * v], kv * 0.45))
-    values = c.map((v) => rotate([0.3 * v, v], -kv * 0.25))
+    const down = [0.5, 0, 0.3, 0.2]
+    const c = source.map((row) => dot(row, down))
+    K = projection(source, down.map((v) => [v, 0.7 * v]), kv * 0.45)
+    V = projection(source, down.map((v) => [0.3 * v, v]), -kv * 0.25)
     setup = 'X → c → K, V'
     note =
       t('공유 잠재값 ', 'Reconstruct K and V from shared latent values ') +
@@ -259,13 +282,27 @@ function project(id, sample, head) {
       t('에서 K와 V를 복원합니다. 위치 전용 경로는 생략했습니다.', '. The separate position path is omitted.')
   }
   if (id === 'tpa') {
-    keys = source.map(([a, b, c, d]) => scale([c, d], 1 + head * a * 0.2))
-    values = source.map(([a, b, c, d]) => scale([a, b], 1 + head * d * 0.2))
+    K = projection(source, WK)
+    V = projection(source, WQ)
     setup = 'Kₕ = aₕ × b'
     note = t(
       '랭크 1 예시입니다. 토큰별 공통 방향에 헤드마다 다른 계수를 곱합니다.',
       'In this rank-one example, each head scales a shared direction per token by its own coefficient.',
     )
+  }
+  if (belongs(id, 'lsh routing')) Q = K
+  if (id === 'kvshare') V = K
+  if (id === 'attnres') {
+    // Layer queries rotate a fixed [1, 0.3] independently of the token states.
+    const positions = inputs.map((_, i) => [Math.cos(0.5 * i), Math.sin(0.5 * i)])
+    Q = projection(positions, [[1, 0.3], [-0.3, 1]])
+  }
+  let queries = Q.result,
+    keys = K.result,
+    values = V.result
+  if (id === 'tpa') {
+    keys = keys.map((k, j) => scale(k, 1 + head * source[j][0] * 0.2))
+    values = values.map((v, j) => scale(v, 1 + head * source[j][3] * 0.2))
   }
   if (id === 'cca') {
     const compress = (list) => list.map((x, j) => [0.7 * x[0] + 0.3 * list[Math.max(j - 1, 0)][1], 0])
@@ -279,7 +316,7 @@ function project(id, sample, head) {
     )
   }
   if (id === 'kvshare') {
-    values = keys.map(unit)
+    values = values.map(unit)
     keys = values.map((v, j) => rotate(scale(v, 1.3), 0.5 * j))
     setup = t('V → 스케일 → 회전 → K', 'V → scale → rotate → K')
     note = t(
@@ -325,7 +362,6 @@ function project(id, sample, head) {
     }
   }
   if (belongs(id, 'lsh routing')) {
-    queries = keys
     setup = 'Q = K'
     note = t(
       '같은 벡터로 질문과 단서를 표현하는 예시입니다.',
@@ -334,7 +370,6 @@ function project(id, sample, head) {
   }
   if (id === 'attnres') {
     keys = keys.map(unit)
-    queries = keys.map((_, j) => rotate([1, 0.3], j * 0.5))
     setup = t('층별 질문 → 앞선 층의 상태', 'Layer query → earlier layer states')
     note = t(
       '각 칸은 단어가 아니라 같은 위치의 서로 다른 층입니다. 층마다 다른 질문으로 이전 상태를 읽습니다.',
@@ -348,7 +383,7 @@ function project(id, sample, head) {
       : cross(id)
         ? samples[sample][1].split(' ')
         : words
-  return { inputs, source, keys, queries, values, labels, targets, kv, layer, setup, note }
+  return { inputs, source, keys, queries, values, projections: { Q, K, V }, labels, targets, head, kv, layer, setup, note }
 }
 
 // Compressed and routed examples expose effective contributions on the original

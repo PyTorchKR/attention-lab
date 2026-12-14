@@ -12,15 +12,23 @@ Attention Lab follows your browser’s first supported language (Korean or Engli
 
 1. [Self-Attention](https://9bow.github.io/attention-visualizer/#self)에서 `sat`을 누르고 `cat`으로 이어지는 선을 찾습니다. 재생을 누르면 벡터, 점수, 가중치, 출력 순으로 계산이 진행됩니다. 행렬의 행은 질문, 열은 참고하는 위치입니다.
 2. [Causal Attention](https://9bow.github.io/attention-visualizer/#causal)에서 세 번째 단어를 고릅니다. 뒤의 세 칸은 참조하지 않아 빗금과 `-`로 표시됩니다. 행렬에서 해당 칸을 눌러 제외 규칙을 확인하세요.
-3. [GQA](https://9bow.github.io/attention-visualizer/#gqa)의 두 번째 단계에서 헤드를 바꿔 봅니다. Q1과 Q2는 같은 KV에 연결됩니다. MHA와 MQA에서도 같은 그림을 비교할 수 있습니다.
+3. [GQA](https://9bow.github.io/attention-visualizer/#gqa)의 두 번째 단계에서 헤드를 바꿔 봅니다. Q1과 Q2는 같은 KV에 연결됩니다. **연결도**를 누르면 MHA와 MQA에서도 같은 그림을 비교할 수 있습니다.
 4. [FlashAttention](https://9bow.github.io/attention-visualizer/#flash)의 네 번째 단계에서 두 토큰씩 처리한 부분 출력을 확인합니다. 마지막 출력은 같은 입력의 일반 어텐션과 같습니다.
 5. [Gated DeltaNet](https://9bow.github.io/attention-visualizer/#gdn)에서 왼쪽부터 기억이 변하는 과정을 살펴봅니다. 차분이나 재귀 방식의 기여 계수는 음수일 수 있습니다.
 6. [Qwen4의 두 어텐션 비교](https://9bow.github.io/attention-visualizer/#compare/gdn/qsa)에서 4층을 누른 뒤 질문을 다섯 번째에서 여섯 번째 토큰으로 옮깁니다. Gated DeltaNet은 고정 크기 상태를 어떻게 고치는지, QSA는 어떤 블록을 선택하는지 확인하세요.
 
 방향키로 단계를 이동하고 스페이스로 재생을 조절합니다. `/` 키로 검색을 시작할 수 있습니다. 논문·모델 화면에서 CSV를 저장하면 현재 필터에 맞는 기법과 적용 사례, 근거 URL을 함께 받을 수 있습니다.
 
+## 입력에서 Q·K·V까지
+
+[Self-Attention](https://9bow.github.io/attention-visualizer/#self)에서 `sat`을 선택하고 **X → QKV**를 누릅니다. Q·K·V 중 하나를 고르면 입력 행과 가중치 열에서 같은 색의 두 수를 곱한 값과 누적합이 보입니다. **첫 칸으로** 돌아가 **칸별 재생**을 누르면 Q, K, V의 36칸을 차례로 봅니다. 칸을 선택한 뒤에는 방향키로 앞뒤로 이동할 수 있습니다.
+
+- **V**의 `sat` 행 첫 칸은 `1.5 × 0.7 + 0.6 × 0 + 1 × 0 + 0.85 × (−0.3) = 0.795`입니다. 교차 어텐션에서는 디코더 입력 X로 Q를, 인코더 입력 Y로 K·V를 만듭니다. 회전·정규화 등이 이어질 때는 투영값 Z와 후속 연산을 구분해 표시합니다.
+- W는 학습 때 정해지며 추론 중 입력을 바꿔도 같은 헤드에서는 유지됩니다. 이 예제는 직접 지정한 계수를 씁니다. W의 칸을 누르면 선택한 투영값 z에만 손실 `(z − 1)² / 2`를 적용하고 학습률 0.1로 해당 가중치를 한 번 갱신하는 예시를 보여 줍니다. 어텐션 결과에는 적용하지 않습니다.
+
 ## 패턴과 구현 비교
 
+- 첫 화면인 **한눈에 보기**에서 분류별 보기, 오래된 순, 최신순을 선택합니다. 대표 논문의 arXiv 공개 연월과 같은 달의 등록 순서를 기준으로 정렬합니다.
 - **한눈에 보기**에서는 [Sebastian Raschka의 LLM Architecture Gallery](https://sebastianraschka.com/llm-architecture-gallery/#architecture-gallery)를 참고해 80개 기법의 [구조도](site/architecture.js)를 나란히 배치했습니다. MHA·GQA·MQA의 KV 공유 방식이나 FlashAttention·PagedAttention·Ring Attention의 데이터 이동 경로를 화살표로 비교할 수 있습니다.
 - 카드 오른쪽 위의 확대 버튼으로 구조도와 설명을 함께 보거나, 카드를 눌러 단계별 계산을 엽니다. 예문을 바꾸면 희소 선택 예시에서 참조하는 위치도 다시 계산합니다. **행렬만 보기**를 켜면 6×6 행렬을 모아서 볼 수 있습니다.
 - 두 카드의 **비교** 버튼을 차례로 누르면 같은 단계와 질문 위치로 두 계산을 함께 재생합니다. [MHA와 GQA](https://9bow.github.io/attention-visualizer/#compare/mha/gqa)는 KV 공유 범위를, [Self-Attention과 FlashAttention](https://9bow.github.io/attention-visualizer/#compare/self/flash)은 같은 출력을 얻는 연산 순서를 비교하기 좋습니다. 행렬의 한 칸을 고르면 두 기법에서 같은 위치의 값이 강조됩니다.

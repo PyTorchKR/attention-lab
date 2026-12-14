@@ -15,10 +15,10 @@
   <body hidden>
     <header>
       <button class="icon mobile" id="menu" aria-label="기법 목록 열기" data-en-label="Open method list" data-icon="menu"></button>
-      <a href="#self" class="brand"><img src="logo.svg" width="36" height="36" alt="" />Attention Lab</a>
+      <a href="#gallery" class="brand"><img src="logo.svg" width="36" height="36" alt="" />Attention Lab</a>
       <nav aria-label="주 메뉴" data-en-label="Main menu">
-        <a id="labNav" href="#self" data-icon="network" data-en="Lab">시각화</a>
         <a id="galleryNav" href="#gallery" data-icon="grid" data-en="Gallery">한눈에 보기</a>
+        <a id="labNav" href="#self" data-icon="network" data-en="Lab">시각화</a>
         <a id="compareNav" href="#compare" data-icon="compare" data-en="Compare">기법 비교</a>
         <a id="libraryNav" href="#library" data-icon="book" data-en="Papers">논문·모델</a>
       </nav>
@@ -69,13 +69,18 @@
         Q(Query)는 찾고 싶은 정보, K(Key)는 비교할 단서, V(Value)는 가져올 내용입니다. 재생 버튼이나 방향키로
         단계를 옮기고, 행렬에서 칸을 눌러 특정 두 토큰의 계산을 확인하세요.
       </p>
+      <p data-en="Choose X → QKV to follow the selected token. Each result cell combines one input row with one column of W. Select a weight for a one-step training example. Use First cell, then Play cells to visit all 36 results. The arrow keys move between cells while this panel has focus. Choose Graph to see the vectors or head connections.">
+        X → QKV에서 선택한 토큰의 입력 행과 W의 한 열이 결과 한 칸을 만드는 과정을 살펴보세요.
+        가중치를 누르면 한 번의 학습 예시도 볼 수 있습니다. 첫 칸으로 돌아가 칸별 재생을 누르면
+        결과 36칸을 차례로 보여 줍니다. 이 안에서는 방향키로 칸을 옮길 수 있습니다. 연결도를 누르면 벡터나 헤드 연결을 볼 수 있습니다.
+      </p>
       <p data-en="Hatching and a dash (-) mark positions the query cannot read. A numeric zero means an accessible value has zero weight or rounds to zero. We distribute the contributions of compressed memories over the original tokens.">
         빗금과 - 기호는 선택한 질문이 해당 값을 참조하지 않는다는 뜻입니다. 참조한 결과가 0이거나
         반올림으로 0처럼 보일 때는 숫자를 표시합니다. 압축된 기억은 원래 토큰에 나눠 표시합니다.
       </p>
       <h3 data-en="Compare methods and run the code">기법을 비교하고 코드를 실행해 보세요</h3>
-      <p data-en="Follow the arrows in the gallery to compare structures and operations. Enlarge a diagram from the top right of a card. Choose Matrices only to compare which positions each method reads in the same sentence.">
-        한눈에 보기에서 화살표를 따라 각 기법의 구조와 연산을 비교하세요. 카드 오른쪽 위에서 도식을
+      <p data-en="In the gallery, group methods by category or sort by the first release of each reference paper, oldest or newest first. Enlarge a diagram from the top right of a card. Choose Matrices only to compare which positions each method reads in the same sentence.">
+        한눈에 보기에서 분류별로 보거나 대표 논문의 첫 공개 시점을 기준으로 오래된 순, 최신순으로 정렬하세요. 카드 오른쪽 위에서 도식을
         확대할 수 있습니다. 행렬만 보기를 켜면 같은 예문의 참조 범위를 비교할 수 있습니다.
       </p>
       <p data-en="Select the compare button on two cards to play them in sync. Change the query or select a matrix cell to compare matching positions. In the Qwen4 example, select a layer to highlight its key operation. Output differences measure changes in the example vectors, not model performance.">
