@@ -98,6 +98,7 @@ export const sources = {
     'Qwen',
     'https://huggingface.co/Qwen/Qwen3-Next-80B-A3B-Instruct',
   ],
+  qwen4: ['Qwen4-35B-A3B · Model Card', 'Qwen', 'https://huggingface.co/Qwen/Qwen4-35B-A3B'],
   2510.26692: ['Kimi Linear: An Expressive, Efficient Attention Architecture', 'Kimi Team'],
   2607.24653: ['Kimi K3: Open Frontier Intelligence', 'Kimi Team'],
   2502.10297: [
@@ -481,7 +482,7 @@ export const groups = [
         title: 'Qwen Sparse Attention',
         alias: '마이크로 블록 · QSA',
         source: '2608.30320',
-        examples: [{ name: 'Qwen3.8-Flash-Next' }],
+        examples: [{ name: 'Qwen3.8-Flash-Next' }, { name: 'Qwen4-35B-A3B', ref: 'qwen4' }],
         summary: '작은 블록을 압축한 인덱스로 문맥을 빠르게 추립니다.',
         detail:
           'Gated DeltaNet과 섞인 구조에서 전역 층을 희소 층으로 바꿉니다. 선택한 범위에서 세부 토큰을 읽습니다.',
@@ -623,6 +624,7 @@ export const groups = [
         source: '2412.06464',
         examples: [
           { name: 'Qwen3-Next', ref: 'qwen' },
+          { name: 'Qwen4-35B-A3B', ref: 'qwen4' },
           { name: 'Qwen3.8-Flash-Next', ref: '2608.30320' },
         ],
         summary: '기억을 먼저 줄인 뒤 새 정보와의 오차를 반영합니다.',

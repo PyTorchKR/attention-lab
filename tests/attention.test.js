@@ -4,6 +4,7 @@ import { calculate, samples, multi, softmax } from '../site/math.js'
 import { methods, sources } from '../site/catalog.js'
 import { notes } from '../site/notes.js'
 import { walkthrough, matrix, explanation, galleryCard } from '../site/visual.js'
+import { compareFigure, contrast, layerMap, qwenLayers } from '../site/compare.js'
 import { pythonExample } from '../site/examples.js'
 import { spawnSync } from 'node:child_process'
 
@@ -101,6 +102,67 @@ test('diagram slots follow the selected sample and query, including masked posit
       assert.deepEqual(slots, expected, `${id}/${sample}`)
     }
   }
+})
+test('Gated DeltaNet states and QSA index scores reproduce the displayed paths', () => {
+  const read = (q, state) => state[0].map((_, j) => sum(q.map((x, d) => x * state[d][j])))
+  for (const s of samples.keys()) {
+    let previous = [
+      [0, 0],
+      [0, 0],
+    ]
+    const gdn = calculate('gdn', s)
+    const qsa = calculate('qsa', s)
+    for (const [i, row] of gdn.rows.entries()) {
+      const { decay, before, after, query, key } = row.memory
+      before.forEach((v, d) => approxVec(v, previous[d]))
+      const pred = read(key, before).map((x) => x * decay)
+      after.forEach((v, d) =>
+        approxVec(
+          v,
+          before[d].map((x, j) => decay * x + 0.6 * key[d] * (gdn.values[i][j] - pred[j])),
+        ),
+      )
+      approxVec(read(query, after), row.output)
+      previous = after
+      const { blocks, visible, q } = qsa.rows[i]
+      assert.deepEqual(
+        blocks.flatMap((b) => b.positions),
+        Array.from({ length: i + 1 }, (_, j) => j),
+      )
+      for (const b of blocks) {
+        close(b.score, (q[0] * sum(b.positions.map((j) => qsa.keys[j][0]))) / b.positions.length)
+        assert.ok(b.positions.every((j) => visible[j] === b.selected))
+      }
+      assert.equal(blocks.filter((b) => b.selected).length, Math.min(2, blocks.length))
+    }
+  }
+})
+test('comparison connects the Qwen4 layer pattern to the two different computations', () => {
+  assert.equal(qwenLayers.length, 40)
+  assert.equal(qwenLayers.filter((id) => id === 'gdn').length, 30)
+  assert.equal(layerMap('').match(/data-layer=/g).length, 40)
+  for (let i = 0; i < 40; i += 4) assert.deepEqual(qwenLayers.slice(i, i + 4), ['gdn', 'gdn', 'gdn', 'qsa'])
+  const pair = ['gdn', 'qsa'].map((id) => calculate(id))
+  const core = pair.map((model, i) =>
+    compareFigure(
+      methods.find((m) => m.id === model.id),
+      model,
+      i,
+      2,
+      5,
+      null,
+      0,
+    ),
+  )
+  assert.match(core[0], /새 상태 S/)
+  assert.match(core[1], /선택/)
+  assert.match(contrast(pair, 2, 5, null), /공통 4곳 · A만 2곳 · B만 0곳/)
+  assert.match(contrast(pair, 3, 5, 5), /B 참조 안 함/)
+  assert.match(contrast(pair, 4, 5, null), /출력 차이/)
+  assert.match(contrast([calculate('self'), calculate('flash')], 0, 2, null), /계수가 같습니다/)
+  assert.match(contrast([calculate('mha'), calculate('gqa')], 0, 2, null), /KV 4벌.*2벌/)
+  assert.match(contrast([calculate('attnres'), calculate('self')], 2, 1, null), /다른 축/)
+  assert.match(contrast([calculate('cross'), calculate('self')], 0, 2, null), /원문이 서로 다릅니다/)
 })
 test('NumPy examples reproduce every output in the visualization', (t) => {
   const cases = []
@@ -280,7 +342,8 @@ test('all methods, samples, heads, rows and five stages render with valid number
             const html =
               walkthrough(model, i, s, null, h) +
               matrix(model, i, s, null) +
-              explanation(m, model, i, s, null)
+              explanation(m, model, i, s, null) +
+              compareFigure(m, model, 0, s, i, 0, h)
             assert.doesNotMatch(html, /NaN|undefined|Infinity/, m.id)
           }
         })

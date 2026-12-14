@@ -195,6 +195,7 @@ export function galleryCard(method, model) {
       <div class="card-bottom">${id === 'attnres' ? '층' : '토큰'} 참조 ${count} / 36
         <span>계산 살펴보기 ${icon('arrow', 14)}</span></div>
     </a>
+    <button class="icon" data-pin="${id}" aria-label="${method.title} 비교 선택" title="기법 비교" aria-pressed="false">${icon('compare', 16)}</button>
     <button class="icon" data-diagram="${id}" aria-label="${method.title} 구조도 확대" title="구조도 확대">${icon('expand', 16)}</button>
   </div>`
 }
@@ -245,11 +246,44 @@ function tileDiagram(model, row) {
       .join('')}</div>
     <p>왼쪽부터 두 토큰씩 읽습니다. 마지막 부분 출력이 전체 가중합과 같습니다.</p></div>`
 }
-const parts = (v) =>
+export const parts = (v) =>
   `<div class="parts">${v.map((x) => `<span class="${x < 0 ? 'neg' : ''}" style="--value:${Math.min(100, Math.abs(x) * 55)}%">${fmt(x)}</span>`).join('')}</div>`
+
+function stateUpdate(row) {
+  const { before, decay, after, query } = row.memory
+  const faded = before.map((r) => r.map((v) => decay * v))
+  const change = after.map((r, i) => r.map((v, j) => v - faded[i][j]))
+  const tensor = (name, rows) => `<div><strong>${name}</strong>${rows.map(parts).join('')}</div>`
+  return `<div class="arithmetic">
+    <h3>이전 기억을 줄이고 예측 오차로 수정</h3>
+    <div class="state-step">${tensor('이전 S', before)}<span>× ${fmt(decay)} →</span>${tensor('감쇠한 D', faded)}</div>
+    <div class="state-step">${tensor('D', faded)}<span>+</span>${tensor('수정량', change)}<span>=</span>${tensor('새 상태 S', after)}</div>
+    <p>수정량 = 0.6 k (v − Dᵀk)ᵀ</p>
+    <p class="formula">정규화한 q ${vec(query)} × S → ${vec(row.output)}</p></div>`
+}
+
+function blockSelection(row) {
+  const { blocks, q } = row
+  return `<div class="arithmetic">
+    <h3>두 칸씩 묶고 인덱스 점수가 높은 블록 선택</h3>
+    <div class="candidates">${blocks
+      .map(
+        (b) => `<div class="${b.selected ? 'kept' : ''}">
+      <strong>${b.positions.map((j) => j + 1).join('·')}번</strong>평균 키₁ ${fmt(b.meanKey)}
+      <span>↓</span>점수 ${fmt(b.score)}<b>${b.selected ? '선택' : '제외'}</b></div>`,
+      )
+      .join('')}</div>
+    <p>점수 = 질문 첫 성분 ${fmt(q[0])} × 키 첫 성분의 평균</p>
+    <div class="kept-tokens">${row.visible.map((v, j) => `<span class="${v ? '' : 'blocked'}">${v ? j + 1 : '-'}</span>`).join('')}</div>
+    <p>상위 두 블록까지 골라 해당 토큰에 softmax를 적용합니다.</p></div>`
+}
+
 export function walkthrough(model, query, stage, focus, head) {
   if (stage === 0) return network(model, query, focus)
   const row = model.rows[query]
+  const choose = `<div class="choose-row">${model.targets.map((w, i) => `<button data-query="${i}" aria-pressed="${query === i}">${w}</button>`).join('')}</div>`
+  if (stage === 2 && (row.memory || row.blocks))
+    return `<div class="diagram">${choose}${row.memory ? stateUpdate(row) : blockSelection(row)}</div>`
   if (stage === 1 && ['mha', 'gqa', 'mqa', 'msa', 'cla', 'csa2', 'mla'].includes(model.id))
     return headDiagram(model, head)
   if (stage === 3 && row.tiles) return tileDiagram(model, row)
@@ -310,6 +344,6 @@ export function walkthrough(model, query, stage, focus, head) {
     hint = stage === 2 ? row.rule : row.trace || '각 막대의 길이는 계수의 절댓값에 비례합니다.'
   }
   return `<div class="diagram"><h3>${title}</h3>
-    ${state ? '' : `<div class="choose-row">${model.targets.map((w, i) => `<button data-query="${i}" aria-pressed="${query === i}">${w}</button>`).join('')}</div>`}
+    ${state ? '' : choose}
     <div class="work-grid">${body}</div><p>${state ? '' : maskLegend([row])}${hint}</p></div>`
 }

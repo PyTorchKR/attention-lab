@@ -608,6 +608,9 @@ optgroup {
 .masked .token:not(.chosen),
 .masked .bar,
 .thumbnail .blocked,
+#pairedMask .blocked,
+.scene .blocked,
+.kept-tokens .blocked,
 .cell.blocked,
 .mask-key b {
   color: var(--muted);
@@ -921,16 +924,14 @@ article small {
   gap: 18px;
 }
 .comparison {
-  padding: 23px;
+  padding: 18px;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 16px;
+  gap: 12px;
   min-width: 0;
 }
 .comparison p {
   font-size: 14px;
-  min-height: 46px;
 }
 .comparison .select {
   width: 100%;
@@ -946,15 +947,23 @@ article small {
   font-size: clamp(10px, 0.84vw, 14px);
 }
 .comparison .legend {
-  margin: 0 auto;
+  margin: 10px auto 0;
 }
 .comparison h3,
 .comparison .formula {
   margin: 0;
   min-height: 0;
 }
-.comparison a {
+.comparison details {
   margin-top: auto;
+}
+.comparison summary {
+  color: var(--dim);
+  font-size: 14px;
+  justify-content: start;
+}
+.comparison details p {
+  margin-top: 8px;
 }
 .filters {
   gap: 12px;
@@ -1919,6 +1928,39 @@ dialog p + p {
   right: 10px;
   color: var(--muted);
 }
+.gallery-tile [data-pin] {
+  right: 44px;
+}
+.gallery-tile:has([data-pin][aria-pressed='true']) .gallery-card {
+  border-color: var(--accent);
+}
+.gallery-tile [data-pin][aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--tint);
+}
+#pinned {
+  position: sticky;
+  bottom: 12px;
+  margin: 12px auto;
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 9px 50px 9px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--raised);
+  box-shadow: 0 6px 20px var(--shadow);
+  font-size: 14px;
+}
+#pinned strong {
+  color: var(--accent);
+}
+#unpin {
+  position: absolute;
+  right: 10px;
+}
 .gallery-card {
   height: 100%;
   flex-direction: column;
@@ -1932,7 +1974,7 @@ dialog p + p {
   background: color-mix(in srgb, var(--panel) 70%, var(--raised));
 }
 .card-title {
-  padding-right: 34px;
+  padding-right: 67px;
   font-size: 16px;
   line-height: 1.3;
   font-weight: 620;
@@ -2142,5 +2184,432 @@ dialog p + p {
   }
   .gallery-card {
     padding: 13px;
+  }
+}
+
+/* Comparison uses the same transport and color scales as the single-method view. */
+.compare-title {
+  margin-bottom: 16px;
+}
+.presets,
+.layer-map > div:first-child,
+.readout,
+.pick,
+.state-step,
+.candidates,
+.kept-tokens {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.presets {
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.presets a,
+.quick-pair {
+  padding: 8px 12px;
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  width: fit-content;
+}
+.quick-pair,
+.presets a:hover,
+.presets a[aria-current] {
+  color: var(--accent);
+  background: var(--tint);
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--edge));
+}
+.quick-pair {
+  flex-shrink: 0;
+}
+.quick-pair:hover {
+  border-color: var(--accent);
+}
+.layer-map,
+.compare-player {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  margin-top: 14px;
+}
+.layer-map {
+  padding: 14px 18px;
+  font-size: 13px;
+}
+.layer-map > div:first-child {
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.layer-map strong {
+  font-size: 15px;
+}
+.layer-map a {
+  margin-left: auto;
+  color: var(--dim);
+}
+.gdn {
+  --method: var(--c0);
+}
+.qsa {
+  --method: var(--accent);
+}
+.layer-map div span {
+  color: var(--method);
+  font-weight: 600;
+}
+.layer-map div span:before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  margin-right: 5px;
+  background: currentColor;
+}
+.layer-strip {
+  display: grid;
+  grid-template-columns: repeat(40, minmax(0, 1fr));
+  gap: 3px;
+  margin: 11px 0 7px;
+}
+.layer-strip button,
+.pick b,
+.kept-tokens span {
+  background: color-mix(in srgb, var(--method, var(--c0)) 13%, var(--chart));
+  color: var(--method, var(--c0));
+  border-radius: 5px;
+  height: 29px;
+  font:
+    600 12px ui-monospace,
+    monospace;
+  display: grid;
+  place-items: center;
+}
+.layer-strip button:hover,
+.layer-strip button[aria-pressed='true'] {
+  outline: 2px solid var(--method);
+  outline-offset: -1px;
+}
+.comparison.selected-layer {
+  border-color: var(--method);
+}
+.compare-player {
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+.compare-player .player {
+  border-top: none;
+  min-height: 72px;
+}
+.readout {
+  padding: 10px 18px;
+  font-size: 14px;
+  color: var(--dim);
+  justify-content: space-between;
+  flex-wrap: wrap;
+  background: var(--chart);
+}
+#pairedMask,
+#pairedMask > div {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+#pairedMask:not(:empty) {
+  margin-top: 6px;
+  gap: 12px;
+}
+#pairedMask b {
+  margin-right: 3px;
+  font-size: 12px;
+}
+#pairedMask > div:last-child:not(.gdn) {
+  --method: var(--accent);
+}
+#pairedMask span {
+  background: color-mix(in srgb, var(--method, var(--c0)) 13%, var(--chart));
+  color: var(--method, var(--c0));
+  width: min(4.6vw, 18px);
+  text-align: center;
+  font:
+    600 12px/19px ui-monospace,
+    monospace;
+  border-radius: 4px;
+}
+#positions {
+  flex: 1 0 min(100%, 380px);
+  max-width: 550px;
+  margin: 0;
+}
+#positions:empty {
+  display: none;
+}
+#positions button {
+  overflow-wrap: anywhere;
+}
+.pick b {
+  flex-shrink: 0;
+  width: 30px;
+  font-size: 15px;
+}
+.comparison:last-child:not(.gdn) .pick b {
+  --method: var(--accent);
+}
+.comparison .pick .select {
+  flex: 1;
+}
+.spec {
+  color: var(--method);
+  font-size: 13px;
+}
+.scene {
+  display: grid;
+  align-content: center;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 318px;
+}
+.scene .architecture {
+  max-height: 326px;
+}
+.scene .choose-row {
+  display: none;
+}
+.scene .token,
+.scene .work-col b {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.scene .tiles b,
+.scene .tiles > div {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.scene .diagram {
+  --node: 39px;
+}
+.scene .rowname {
+  overflow-wrap: anywhere;
+}
+.scene .work-col .parts {
+  flex-direction: column;
+  align-items: center;
+}
+.scene .work-col .parts span {
+  width: 90%;
+  font-size: 11px;
+}
+.scene .diagram p,
+.tensor-table p {
+  font-size: 13px;
+}
+.output-value {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.compare-note {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--edge);
+}
+.tensor-table,
+.arithmetic {
+  text-align: center;
+}
+.tensor-table h3,
+.arithmetic h3 {
+  justify-content: center;
+  font-size: 15px;
+}
+.tensor-table p {
+  padding-top: 10px;
+}
+.tensor-line {
+  display: grid;
+  grid-template-columns: minmax(0, 0.68fr) repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  width: 100%;
+  font-size: 13px;
+  padding: 4px 2px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.tensor-line:hover,
+.tensor-line[aria-pressed='true'] {
+  background: var(--tint);
+}
+.tensor-line[aria-pressed='true'] {
+  outline: 1px solid var(--accent);
+}
+.tensor-line b {
+  color: var(--dim);
+  font-size: 12px;
+}
+.tensor-line .parts,
+.arithmetic .parts {
+  flex-direction: row;
+}
+.tensor-line .parts span,
+.arithmetic .parts span {
+  width: 49%;
+  font:
+    12px ui-monospace,
+    monospace;
+  padding: 6px 0;
+}
+.arithmetic {
+  max-width: 600px;
+  margin: auto;
+}
+.arithmetic .formula {
+  color: var(--accent);
+}
+.state-step {
+  justify-content: center;
+  gap: 6px;
+  margin: 14px 0;
+}
+.state-step > div {
+  flex: 1;
+  max-width: 135px;
+  display: grid;
+  gap: 3px;
+}
+.state-step > span {
+  color: var(--c5);
+  font-size: 14px;
+}
+.state-step strong,
+.candidates strong {
+  font-size: 14px;
+  margin-bottom: 3px;
+}
+.candidates {
+  align-items: stretch;
+  gap: 6px;
+  justify-content: center;
+}
+.candidates > div {
+  display: grid;
+  gap: 6px;
+  padding: 11px 2px;
+  color: var(--dim);
+  border: 1px dashed var(--line);
+  border-radius: 9px;
+  flex: 1;
+  max-width: 150px;
+  font-size: 13px;
+}
+.candidates .kept {
+  border: 1px solid var(--method, var(--c0));
+  background: color-mix(in srgb, var(--method, var(--c0)) 7%, var(--panel));
+}
+.kept b,
+.kept strong {
+  color: var(--method, var(--c0));
+}
+.kept-tokens {
+  gap: 5px;
+  margin-top: 12px;
+}
+.kept-tokens span {
+  flex: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scene > *,
+  .state-step,
+  .candidates > div {
+    animation: reveal 0.28s ease-out;
+  }
+  .state-step + .state-step,
+  .candidates > div:nth-child(2) {
+    animation-delay: 0.1s;
+    animation-fill-mode: both;
+  }
+  .candidates > div:nth-child(3) {
+    animation-delay: 0.2s;
+    animation-fill-mode: both;
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0.35;
+      transform: translateY(-3px);
+    }
+  }
+}
+@media (max-width: 1230px) {
+  .layer-strip {
+    grid-template-columns: repeat(20, minmax(0, 1fr));
+  }
+  .scene .tensor-line .parts span,
+  .arithmetic .parts span {
+    font-size: 10px;
+  }
+  .scene .token,
+  .scene .work-col b {
+    font-size: 11px;
+  }
+  .layer-map {
+    padding: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .quick-pair {
+    margin-top: 10px;
+  }
+  .scene {
+    min-height: 0;
+  }
+  .scene .diagram {
+    margin-block: 12px;
+  }
+  .readout {
+    gap: 5px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  #positions {
+    max-width: none;
+  }
+  #positions button,
+  .presets a,
+  .tensor-line,
+  .candidates > div {
+    font-size: 12px;
+  }
+  .presets a {
+    padding: 7px;
+  }
+  .scene .tensor-line .parts span,
+  .arithmetic .parts span {
+    font-size: clamp(9px, 2.65vw, 12px);
+  }
+  .layer-map a {
+    margin-left: 0;
+  }
+  .layer-map > div:first-child {
+    gap: 6px 9px;
+  }
+  .scene .token {
+    font-size: clamp(10px, 2.5vw, 14px);
+  }
+}
+@media (max-width: 760px) and (min-height: 550px) {
+  .compare-player {
+    position: sticky;
+    top: var(--header);
+    z-index: 2;
+  }
+  .comparison {
+    scroll-margin-top: calc(var(--header) + 200px);
+  }
+}
+@media (max-width: 570px) {
+  .layer-strip {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
   }
 }

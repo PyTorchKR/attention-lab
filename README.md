@@ -11,6 +11,7 @@
 3. [GQA](https://9bow.github.io/attention-visualizer/#gqa)의 두 번째 단계에서 헤드를 바꿔 봅니다. Q1과 Q2는 같은 KV에 연결됩니다. MHA와 MQA에서도 같은 그림을 비교할 수 있습니다.
 4. [FlashAttention](https://9bow.github.io/attention-visualizer/#flash)의 네 번째 단계에서 두 토큰씩 처리한 부분 출력을 확인합니다. 마지막 출력은 같은 입력의 일반 어텐션과 같습니다.
 5. [Gated DeltaNet](https://9bow.github.io/attention-visualizer/#gdn)에서 왼쪽부터 기억이 변하는 과정을 살펴봅니다. 차분이나 재귀 방식의 기여 계수는 음수일 수 있습니다.
+6. [Qwen4의 두 어텐션 비교](https://9bow.github.io/attention-visualizer/#compare/gdn/qsa)에서 4층을 누른 뒤 질문을 다섯 번째에서 여섯 번째 토큰으로 옮깁니다. Gated DeltaNet은 고정 크기 상태를 어떻게 고치는지, QSA는 어떤 블록을 선택하는지 확인하세요.
 
 방향키로 단계를 이동하고 스페이스로 재생을 조절합니다. `/` 키로 검색을 시작할 수 있습니다. 논문·모델 화면에서 CSV를 저장하면 현재 필터에 맞는 기법과 적용 사례, 근거 URL을 함께 받을 수 있습니다.
 
@@ -18,13 +19,15 @@
 
 - **한눈에 보기**에서는 [Sebastian Raschka의 LLM Architecture Gallery](https://sebastianraschka.com/llm-architecture-gallery/#architecture-gallery)를 참고해 80개 기법의 [구조도](site/architecture.js)를 나란히 배치했습니다. MHA·GQA·MQA의 KV 공유 방식이나 FlashAttention·PagedAttention·Ring Attention의 데이터 이동 경로를 화살표로 비교할 수 있습니다.
 - 카드 오른쪽 위의 확대 버튼으로 구조도와 설명을 함께 보거나, 카드를 눌러 단계별 계산을 엽니다. 예문을 바꾸면 희소 선택 예시에서 참조하는 위치도 다시 계산합니다. **행렬만 보기**를 켜면 6×6 행렬을 모아서 볼 수 있습니다.
+- 두 카드의 **비교** 버튼을 차례로 누르면 같은 단계와 질문 위치로 두 계산을 함께 재생합니다. [MHA와 GQA](https://9bow.github.io/attention-visualizer/#compare/mha/gqa)는 KV 공유 범위를, [Self-Attention과 FlashAttention](https://9bow.github.io/attention-visualizer/#compare/self/flash)은 같은 출력을 얻는 연산 순서를 비교하기 좋습니다. 행렬의 한 칸을 고르면 두 기법에서 같은 위치의 값이 강조됩니다.
+- [Learning Machines의 Qwen4 탐색기](https://learning-machines.ftl.cc/qwen4-35b/)에서 층 배치와 중간 행렬을 연결하는 방식을 참고했습니다. 40개 층의 순서와 헤드 사양은 [Qwen 모델 카드](https://huggingface.co/Qwen/Qwen4-35B-A3B#model-overview)와 [설정 파일](https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/main/config.json)을 따릅니다. 층을 누르면 해당 방식의 축소 예제가 열립니다. 실제 가중치로 층 전체를 실행하지 않습니다. 화면의 2×2 상태와 두 토큰 단위 블록은 예제용이며 출력 차이는 성능 지표가 아닙니다.
 - **참조 수**는 선택한 예문의 첫 헤드 또는 층에서 원래 값이 출력에 전달될 수 있는 위치 쌍을 셉니다. 압축된 요약이나 기억을 통한 경로도 포함합니다. 실제 연산량이나 메모리 사용량은 이 수만으로 판단할 수 없습니다. 참조한 계수가 0이거나 반올림해 0이 되면 숫자로 표시합니다.
 - 각 기법의 **수식·코드**에서 [핵심 수식과 대표 자료의 보고 결과](site/notes.js)를 확인할 수 있습니다. 속도와 품질은 해당 논문의 실험 조건에서 얻은 결과입니다. 여러 기법이 함께 들어간 모델·시스템의 결과는 그 범위를 밝혔습니다.
 - **전체 코드 복사**를 누르면 현재 예문과 질문, 헤드 또는 층에 맞는 [Python 예제](site/examples.js)에 입력과 공통 함수까지 포함됩니다. NumPy가 있는 환경에서 실행해 마지막 출력 두 성분을 화면의 반올림 값과 비교할 수 있습니다. 코드의 위치와 헤드 번호는 0부터 셉니다.
 
 ## 수록 기준과 해석
 
-2026년 12월 12일 기준으로 공개 논문과 모델 카드를 조사했습니다. [효율적 어텐션 서베이](https://arxiv.org/abs/2507.19595)와 [LLM 어텐션의 발전 과정](https://arxiv.org/abs/2609.39661)을 참고해 분류하고 개별 항목에서는 원 논문 또는 응용 보고서로 연결합니다. [목록 데이터](site/catalog.js)에 8개 분류, 80개 항목, 중복을 제외한 89개 출처가 있습니다.
+2026년 12월 12일 기준으로 공개 논문과 모델 카드를 조사했습니다. [효율적 어텐션 서베이](https://arxiv.org/abs/2507.19595)와 [LLM 어텐션의 발전 과정](https://arxiv.org/abs/2609.39661)을 참고해 분류하고 개별 항목에서는 원 논문 또는 응용 보고서로 연결합니다. [목록 데이터](site/catalog.js)에 8개 분류, 80개 항목, 중복을 제외한 90개 출처가 있습니다.
 
 - 연도는 연결된 대표 논문의 첫 공개 연도입니다. 같은 알고리즘의 세대별 커널은 한 항목에 모았습니다.
 - 모델이나 시스템에서 사용한 사례와 연구자가 실험한 사례를 구분합니다. 예를 들어 NCA를 Qwen3.5에 적용한 실험은 원본 모델의 기본 구조를 뜻하지 않습니다.

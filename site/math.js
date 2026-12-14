@@ -109,7 +109,7 @@ export function online(scores, values, order) {
 
 // Track one column per original value to expose the equivalent coefficients
 // of a recurrent read. Real recurrent inference stores only the small state.
-function memory(id, q, keys, i, head) {
+function memory(id, q, keys, i, head, values) {
   const phi = ([a, b]) =>
     id === 'performer'
       ? [a, b, -a, -b].map((v) => Math.exp(Math.SQRT2 * v - (a * a + b * b) / 2) / 2)
@@ -150,7 +150,16 @@ function memory(id, q, keys, i, head) {
         ? [...unit(x), 0, 0]
         : [0, 0, ...unit(x)]
       : unit(size === 4 ? x.concat(rotate(x, 0.65)) : x)
+  // Collapse the per-token coefficients into the actual key × value state.
+  const snapshot = () =>
+    range(size).map((d) =>
+      mix(
+        state.map((s) => s[d]),
+        values,
+      ),
+    )
   let state = keys.map(() => Array(size).fill(0)),
+    transition,
     trace
   for (let j = 0; j <= i; j++) {
     const k = feature(keys[j])
@@ -162,6 +171,7 @@ function memory(id, q, keys, i, head) {
       if (belongs(id, 'gla kda gdn2')) return sigmoid(1 + k[d])
       return sigmoid(1 + k[0])
     })
+    if (id === 'gdn' && j === i) transition = { before: snapshot(), decay: gates[0], key: k }
     state = state.map((s) => s.map((v, d) => v * gates[d]))
     for (const key of id === 'product' ? [k, rotate(k, 0.8)] : [k]) {
       state = state.map((s, l) => {
@@ -182,6 +192,7 @@ function memory(id, q, keys, i, head) {
   }
   const u = feature(q)
   return {
+    memory: transition && { ...transition, query: u, after: snapshot() },
     scores: keys.map((k, j) => (j <= i ? dot(feature(k), u) : -Infinity)),
     weights: state.map((s) => dot(s, u)),
     visible: id === 'sdm' ? keys.map((k) => firstBank(k) === firstBank(q)) : undefined,
@@ -418,11 +429,20 @@ function sparse(id, i, q, keys, scores, head, queries) {
       top(blocks, (b) => dot(rotate(q, -0.64 * (head % 2)), blockKey(b)), 2).flat(),
       '두 헤드가 대표 질문으로 상위 2개 블록 공유',
     )
-  if (id === 'qsa')
-    return restrict(
-      top(blocks, (b) => q[0] * blockKey(b)[0], 2).flat(),
-      '첫 성분 인덱스 → 상위 2개 미세 블록',
-    )
+  if (id === 'qsa') {
+    const candidates = blocks.map((positions) => {
+      const meanKey = blockKey(positions)[0]
+      return { positions, meanKey, score: q[0] * meanKey }
+    })
+    const chosen = top(candidates, (b) => b.score, 2)
+    return {
+      ...restrict(
+        chosen.flatMap((b) => b.positions),
+        '첫 성분 인덱스 → 상위 2개 미세 블록',
+      ),
+      blocks: candidates.map((b) => ({ ...b, selected: chosen.includes(b) })),
+    }
+  }
   return restrict(
     [...top(blocks.slice(0, -1), index).flat(), ...blocks.at(-1)],
     '평균 키 상위 1개 + 현재 블록',
@@ -590,7 +610,7 @@ export function calculate(id, sample = 0, head = 0) {
     scores = mask(scores, keep)
     const result =
       recurrent(id) && id !== 'infini'
-        ? memory(id, q, keys, i, head)
+        ? memory(id, q, keys, i, head, values)
         : belongs(id, 'landmark moba nsa dsa msa qsa csa hca csa2 lsa infini quest knn compressive xattn nca')
           ? sparse(id, i, q, keys, scores, head, queries)
           : belongs(id, 'linformer nystrom')
@@ -656,7 +676,18 @@ export function calculate(id, sample = 0, head = 0) {
       output = scale(output, gate)
     }
     if (id === 'async') trace = '시점 ' + (i + 1) + '에서 계산 → 한 단계 늦춰 시점 ' + (i + 2) + '에서 사용'
-    return { q, scores, weights, visible, output, rule, trace, tiles }
+    return {
+      q,
+      scores,
+      weights,
+      visible,
+      output,
+      rule,
+      trace,
+      tiles,
+      memory: result?.memory,
+      blocks: result?.blocks,
+    }
   })
   return {
     id,

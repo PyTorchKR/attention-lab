@@ -2,7 +2,16 @@ import { groups, methods, sources } from './catalog.js'
 import { notes } from './notes.js'
 import { pythonExample } from './examples.js'
 import { architecture } from './architecture.js'
-import { calculate, samples, initialQuery, multi, vec, kvCount } from './math.js'
+import { calculate, samples, initialQuery, multi, vec } from './math.js'
+import {
+  compareSteps,
+  compareFigure,
+  compareNote,
+  contrast,
+  pairedMask,
+  layerMap,
+  qwenLayers,
+} from './compare.js'
 import { icon } from './icons.js'
 import { steps, walkthrough, matrix, explanation, mini, pairValue, galleryCard } from './visual.js'
 
@@ -39,9 +48,8 @@ let method = methods[0],
   speed = 1,
   timer
 let pair = ['self', 'causal']
-let compareRow = 2,
-  compareKey = null,
-  compareHead = 0
+let layer = null,
+  pinned = null
 const option = (v, name, selected) =>
   `<option value="${v}" ${selected === v ? 'selected' : ''}>${name}</option>`
 const select = (id, label, options) =>
@@ -128,6 +136,13 @@ async function copyCode(b) {
     b.textContent = '코드를 직접 복사해 주세요'
   }
 }
+function player(labels) {
+  return `<div class="player">
+    <div class="controls">${button('prev', '이전 단계', 'prev')}${button('play', '재생', 'play')}${button('next', '다음 단계', 'next')}</div>
+    <div class="progress">${labels.map((s, n) => `<button data-stage="${n}"><i></i><span>${s}</span></button>`).join('')}</div>
+    <div class="settings">${select('speed', '재생 속도', [0.5, 1, 1.5, 2].map((v) => option(v, v + '×', speed)).join(''))}${button('reset', '처음으로', 'reset')}</div>
+  </div>`
+}
 function openLab() {
   main.innerHTML = `<div class="heading"><div><div class="title"><h1>${method.title}</h1><span class="year">${method.year}</span></div>
     <p>${method.summary}</p></div><div class="study-links">
@@ -143,11 +158,7 @@ function openLab() {
         </div>
       </div>
       <div id="figure"></div>
-      <div class="player">
-        <div class="controls">${button('prev', '이전 단계', 'prev')}${button('play', '재생', 'play')}${button('next', '다음 단계', 'next')}</div>
-        <div class="progress">${steps.map((s, n) => `<button data-stage="${n}"><i></i><span>${s}</span></button>`).join('')}</div>
-        <div class="settings">${select('speed', '재생 속도', [0.5, 1, 1.5, 2].map((v) => option(v, v + '×', speed)).join(''))}${button('reset', '처음으로', 'reset')}</div>
-      </div>
+      ${player(steps)}
       <div id="details" aria-live="polite"></div>
     </section>
     ${study(method)}
@@ -155,6 +166,14 @@ function openLab() {
   update()
 }
 function update() {
+  $$('[data-stage]').forEach((b, i) => {
+    b.className = i < stage ? 'done' : ''
+    b.setAttribute('aria-current', i === stage ? 'step' : 'false')
+  })
+  $('#prev').disabled = stage === 0
+  $('#next').disabled = stage === steps.length - 1
+  setPlay()
+  if (page === 'compare') return updateComparison()
   const model = calculate(method.id, sample, head)
   const row = model.rows[query]
   const { setup, body } = pythonExample(model, head, query)
@@ -172,12 +191,6 @@ function update() {
     mode === 'graph' ? walkthrough(model, query, stage, focus, head) : matrix(model, query, stage, focus)
   if (index >= 0) $('#figure').querySelectorAll('button')[index]?.focus({ preventScroll: true })
   $$('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === mode))
-  $$('[data-stage]').forEach((b, i) => {
-    b.className = i < stage ? 'done' : ''
-    b.setAttribute('aria-current', i === stage ? 'step' : 'false')
-  })
-  $('#prev').disabled = stage === 0
-  $('#next').disabled = stage === steps.length - 1
   const detail =
     stage === 1
       ? ['쿼리 Q', '키 K', '값 V']
@@ -198,7 +211,6 @@ function update() {
     explanation(method, model, query, stage, focus) +
     `<div class="inspect"><h3><span class="lightdot"></span>${model.targets[query]} ${icon('arrow', 16)}<span style="color:var(--c${j})">${model.labels[j]}</span><small>${row.visible[j] ? '계산 상세' : '참조 안 함'}</small></h3>
     ${detail.map((name, n) => `<div>${name}<b>${nums[n]}</b></div>`).join('')}</div>`
-  setPlay()
 }
 function setPlay() {
   if (!$('#play')) return
@@ -232,36 +244,81 @@ function compare() {
       .join('')
   const heads = pair.some(multi)
     ? select(
-        'compareHead',
+        'head',
         '같은 번호의 헤드 또는 층',
-        [0, 1, 2, 3].map((h) => option(h, '헤드·층 ' + (h + 1), compareHead)).join(''),
+        [0, 1, 2, 3].map((h) => option(h, '헤드·층 ' + (h + 1), head)).join(''),
       )
     : ''
-  main.innerHTML = `<div class="heading"><div><h1>기법 비교</h1><p>행렬에서 같은 두 위치를 골라 결과를 비교하세요.</p></div><div class="selectors">${heads}${samplePicker()}</div></div>
+  const qwen = pair.includes('gdn') && pair.includes('qsa')
+  const presets = [
+    ['gdn/qsa', 'Qwen4 · GDN과 QSA'],
+    ['mha/gqa', 'KV 공유 · MHA와 GQA'],
+    ['self/flash', '타일 연산 · Self와 Flash'],
+  ]
+  main.innerHTML = `<div class="heading compare-title"><h1>기법 비교</h1><div class="selectors">${heads}${samplePicker()}</div></div>
+    <div class="presets">${presets.map(([ids, label]) => `<a href="#compare/${ids}" ${ids === pair.join('/') ? 'aria-current="true"' : ''}>${label}</a>`).join('')}</div>
+    ${qwen ? layerMap(link('qwen4', '모델 카드', 'paper-name')) : ''}
+    <div class="compare-player">${player(compareSteps)}
+      <div class="readout"><div><span id="contrast" aria-live="polite"></span>
+        <div id="pairedMask" role="group" aria-label="질문이 참조하는 위치"></div></div>
+        <div id="positions" class="choose-row"></div></div>
+    </div>
     <div class="two">${pair
       .map((id, n) => {
         const m = byId(id)
-        const model = calculate(id, sample, multi(id) ? compareHead : 0)
-        const row = model.rows[compareRow]
-        const kv = kvCount[id]
-        const setup = kv ? '질문 헤드 4개 · KV ' + kv + '벌 · ' + model.setup : model.setup
-        return `<section class="comparison">${select('pick' + n, (n ? '오른쪽' : '왼쪽') + ' 기법', pick(id))}
-        <p>${m.summary}</p>${matrix(model, compareRow, 3, compareKey, true)}
-        <p class="formula">${model.targets[compareRow]} → ${vec(row.output)}</p><p>${setup}<br>${row.rule}</p>
-        <h3>고려할 점</h3><p>${m.limit}</p>
-        <a class="outline" href="#${m.id}">시각화 열기 ${icon('arrow')}</a></section>`
+        const spec = id === 'gdn' ? 'Q·K 16헤드 / V 32헤드 · 128차원' : 'Q 16헤드 / KV 2헤드 · 256차원'
+        return `<section class="comparison ${qwen ? id : ''}" aria-label="${m.title}">
+        <div class="pick"><b>${n ? 'B' : 'A'}</b>${select('pick' + n, (n ? '오른쪽' : '왼쪽') + ' 기법', pick(id))}</div>
+        ${qwen ? `<span class="spec">Qwen4 · ${spec}</span>` : ''}
+        <div class="scene"></div>
+        <strong class="output-value"></strong><p class="compare-note"></p>
+        <details><summary>특징과 한계 ${icon('down', 15)}</summary><p>${m.summary} ${m.limit}</p></details>
+        <a class="outline" href="#${m.id}">시각화와 수식 열기 ${icon('arrow', 16)}</a>
+      </section>`
       })
-      .join(
-        '',
-      )}</div><p class="footnote">같은 예제 입력을 사용합니다. 여러 헤드나 층을 다루는 기법에는 선택한 번호를 적용합니다. 축과 투영 방식에 따라 값의 의미가 다릅니다. 색의 진하기는 각 행렬의 최댓값 기준입니다.</p>`
+      .join('')}</div>
+    <p class="footnote">두 기법에 같은 예문과 위치 번호를 적용합니다. 구조도는 대표 경로를 보여 줍니다. 계수는 음수가 될 수 있고, 행렬의 진하기는 각각의 최댓값 기준입니다. 압축과 기억을 거친 참조도 포함합니다.${qwen ? ' 층 배치와 차원은 Qwen4 사양이며, 예제는 각 층의 학습된 가중치를 사용하지 않습니다.' : ''}</p>`
+  update()
+}
+
+function updateComparison() {
+  const models = pair.map((id) => calculate(id, sample, multi(id) ? head : 0))
+  const active = document.activeElement
+  const parent = active.closest('.scene, #positions')
+  const index = parent ? [...parent.querySelectorAll('button')].indexOf(active) : -1
+  $('#contrast').textContent = contrast(models, stage, query, focus)
+  $('#pairedMask').innerHTML = stage ? pairedMask(models, query, !!$('.layer-map')) : ''
+  const same = models[0].targets.join() === models[1].targets.join()
+  $('#positions').innerHTML =
+    stage === 0
+      ? ''
+      : models[0].targets
+          .map(
+            (w, i) =>
+              `<button data-query="${i}" aria-label="${i + 1}번 질문" aria-pressed="${i === query}">${same ? w : i + 1 + '번'}</button>`,
+          )
+          .join('')
+  $$('.comparison').forEach((panel, n) => {
+    const model = models[n]
+    const m = byId(model.id)
+    const row = model.rows[query]
+    panel.classList.toggle('selected-layer', layer !== null && qwenLayers[layer] === m.id)
+    panel.querySelector('.scene').innerHTML = compareFigure(m, model, n, stage, query, focus, head)
+    panel.querySelector('.output-value').textContent =
+      stage === 0 ? m.summary : `${model.targets[query]} → ${vec(row.output)}`
+    panel.querySelector('.compare-note').textContent = compareNote(m, model, stage, query, focus)
+  })
+  if (index >= 0) parent.querySelectorAll('button')[index]?.focus({ preventScroll: true })
 }
 const searchFilters = () =>
   `<label class="search">${icon('search')}<input type="search" id="term" placeholder="기법, 논문, 저자, 모델 검색" aria-label="기법, 논문, 저자, 모델 검색"></label>
   ${select('category', '분류 선택', option(-1, '모든 분류', -1) + groups.map((g, i) => option(i, g.name, -1)).join(''))}`
 
 function gallery() {
+  pinned = null
   main.innerHTML = `<div class="heading"><div><h1>어텐션 한눈에 보기</h1>
-    <p id="galleryIntro">화살표를 따라 입력부터 출력까지 비교하세요. 주황색은 기법마다 달라지는 핵심 연산입니다.</p></div></div>
+    <p id="galleryIntro">주황색은 핵심 연산입니다. 카드에서 비교 아이콘을 눌러 두 기법을 함께 재생하세요.</p></div>
+    <a class="quick-pair" href="#compare/gdn/qsa">${icon('layers', 17)}Qwen4 · GDN과 QSA 비교 ${icon('arrow', 15)}</a></div>
     <div class="filters">${searchFilters()}${samplePicker()}</div>
     <div class="gallery-key"><strong id="total" aria-live="polite"></strong>
       <span class="structure-key"><i class="input"></i>입력·질문 <i class="memory"></i>키·값·기억 <i class="key-op"></i>핵심 연산 <i class="output"></i>출력</span>
@@ -270,6 +327,7 @@ function gallery() {
       <label><input type="checkbox" id="patterns">행렬만 보기</label>
     </div>
     <div id="galleryList"></div>
+    <div id="pinned" role="status" hidden></div>
     <dialog id="diagramZoom" aria-labelledby="zoomTitle"></dialog>
     <p class="footnote">구조도는 핵심 경로를 단순화한 예시입니다. 계산 화면에서는 한 번에 한 헤드 또는 층을 봅니다. 행렬과 참조 수는 첫 번째 헤드 또는 층 기준이며, 압축과 기억을 거친 경로도 포함하므로 실제 연산량과 다릅니다.</p>`
   const intro = $('#galleryIntro')
@@ -280,6 +338,14 @@ function gallery() {
       : description
   }
   filterGallery()
+}
+function markPinned() {
+  const box = $('#pinned')
+  box.hidden = !pinned
+  box.innerHTML = pinned
+    ? `<strong>A · ${byId(pinned).title}</strong>비교할 두 번째 기법을 선택하세요.${button('unpin', '선택 취소', 'close')}`
+    : ''
+  $$('[data-pin]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.pin === pinned))
 }
 function enlargeDiagram(id) {
   const m = byId(id)
@@ -303,6 +369,7 @@ function filterGallery() {
       <div class="cards">${members.map((m) => galleryCard(m, calculate(m.id, sample))).join('')}</div></section>`
       })
       .join('') || '<p class="empty">조건에 맞는 기법이 없습니다.</p>'
+  markPinned()
 }
 function library() {
   main.innerHTML = `<div class="heading"><div><h1>논문·모델</h1><p>대표 논문과 적용 사례를 기법별로 연결했습니다. 연구 표시는 논문에서 실험한 사례입니다.</p></div>
@@ -381,7 +448,7 @@ function download() {
 function route() {
   stop()
   document.body.classList.remove('drawer', 'expanded')
-  const id = location.hash.slice(1)
+  const [id, left, right] = location.hash.slice(1).split('/')
   page = ['compare', 'library', 'gallery'].includes(id) ? id : 'lab'
   if (page === 'lab') {
     method = byId(id)
@@ -401,10 +468,12 @@ function route() {
   if (page === 'lab') openLab()
   if (page === 'gallery') gallery()
   if (page === 'compare') {
-    pair = [method.id, method.id === 'self' ? 'causal' : 'self']
-    compareRow = initialQuery(method.id)
-    compareKey = null
-    compareHead = head
+    const explicit = byId(left).id === left && byId(right).id === right
+    pair = explicit ? [left, right] : [method.id, method.id === 'self' ? 'causal' : 'self']
+    stage = 0
+    if (explicit) head = 0
+    query = initialQuery(pair[0])
+    layer = focus = null
     compare()
   }
   if (page === 'library') library()
@@ -451,19 +520,17 @@ main.addEventListener('click', (e) => {
   const d = b.dataset
   if (page === 'gallery') {
     if (d.diagram) enlargeDiagram(d.diagram)
+    if (d.pin || b.id === 'unpin') {
+      if (pinned && d.pin && d.pin !== pinned) location.hash = `compare/${pinned}/${d.pin}`
+      else {
+        pinned = pinned === d.pin ? null : d.pin
+        markPinned()
+      }
+    }
     return
   }
   if (page === 'library') {
     if (b.id === 'download') download()
-    return
-  }
-  if (page === 'compare') {
-    if (d.pair) [compareRow, compareKey] = d.pair.split(',').map(Number)
-    if (d.query) {
-      compareRow = +d.query
-      compareKey = null
-    }
-    compare()
     return
   }
   if (b.id === 'play') return play()
@@ -478,6 +545,13 @@ main.addEventListener('click', (e) => {
   if (d.mode) mode = d.mode
   else stop()
   if (d.stage) stage = +d.stage
+  if (d.layer) {
+    layer = +d.layer
+    stage = 2
+    focus = null
+    $$('[data-layer]').forEach((el, i) => el.setAttribute('aria-pressed', i === layer))
+    $('#layerLabel').textContent = b.title + ' ·'
+  }
   if (d.head) {
     head = +d.head
     $('#head').value = d.head
@@ -492,12 +566,24 @@ main.addEventListener('click', (e) => {
   if (b.id === 'next') stage++
   if (b.id === 'reset') {
     stage = 0
-    query = initialQuery(method.id)
+    query = initialQuery(page === 'compare' ? pair[0] : method.id)
     focus = null
     head = 0
+    if (page === 'compare') {
+      layer = null
+      return compare()
+    }
     if ($('#head')) $('#head').value = '0'
   }
   update()
+  if (d.layer) {
+    const panel = $('.selected-layer')
+    const top = panel.getBoundingClientRect().top
+    const player = $('.compare-player')
+    const offset = $('header').offsetHeight + player.offsetHeight
+    if (top + panel.querySelector('.scene').offsetHeight + 100 > window.innerHeight)
+      window.scrollBy(0, top - offset - 10)
+  }
 })
 main.addEventListener('input', (e) => {
   if (e.target.id !== 'term') return
@@ -510,11 +596,14 @@ main.addEventListener('change', (e) => {
   if (id === 'sample') sample = +value
   if (page === 'gallery') return filterGallery()
   if (page === 'library') return filterLibrary()
-  if (page === 'compare') {
-    if (id.startsWith('pick')) pair[+id.at(-1)] = value
-    if (id === 'compareHead') compareHead = +value
+  if (page === 'compare' && id.startsWith('pick')) {
+    stop()
+    pair[+id.at(-1)] = value
+    if (!pair.some(multi)) head = 0
+    layer = focus = null
+    history.replaceState(null, '', '#compare/' + pair.join('/'))
     compare()
-    $('#' + id).focus()
+    $('#' + id).focus({ preventScroll: true })
     return
   }
   if (id === 'speed') {
@@ -542,7 +631,7 @@ document.addEventListener('keydown', (e) => {
     if (window.innerWidth <= 900) $('#menu').click()
     $('#search').focus()
   }
-  if (page !== 'lab') return
+  if (page !== 'lab' && page !== 'compare') return
   if (e.key === ' ' && !e.target.closest('button,a,summary')) {
     e.preventDefault()
     play()
