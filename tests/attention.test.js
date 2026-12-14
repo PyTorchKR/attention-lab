@@ -2,7 +2,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { calculate, samples, multi, softmax } from '../site/math.js'
 import { methods, sources } from '../site/catalog.js'
-import { walkthrough, matrix, explanation } from '../site/visual.js'
+import { notes } from '../site/notes.js'
+import { walkthrough, matrix, explanation, galleryCard } from '../site/visual.js'
+import { pythonExample } from '../site/examples.js'
+import { spawnSync } from 'node:child_process'
 
 const close = (x, y) => assert.ok(Math.abs(x - y) < 1e-9, `${x} ≠ ${y}`)
 const approxVec = (x, y) => x.forEach((v, i) => close(v, y[i]))
@@ -27,6 +30,50 @@ test('every catalog entry links to a source and an application or a study', () =
 test('softmax rescales large logits and ignores masks', () => {
   approxVec(softmax([3000, 3000, -Infinity]), [0.5, 0.5, 0])
   assert.deepEqual(softmax([-Infinity]), [0])
+})
+test('every method has an equation, a paper note, runnable code and an accurate gallery grid', () => {
+  assert.deepEqual(new Set(Object.keys(notes)), new Set(methods.map((m) => m.id)))
+  for (const m of methods) {
+    const [equation, finding] = notes[m.id]
+    assert.ok(equation && finding, m.id)
+    const model = calculate(m.id)
+    const { setup, body } = pythonExample(model, 0, 2)
+    assert.match(setup, /i, h = 2, 0/)
+    assert.match(body, /out = /, m.id)
+    assert.doesNotMatch(body, /undefined|NaN/, m.id)
+    const card = galleryCard(m, model)
+    const visible = model.rows.flatMap((row) => row.visible).filter(Boolean).length
+    assert.ok(card.includes(`href="#${m.id}"`))
+    assert.ok(card.includes(`참조 ${visible} / 36`))
+    assert.equal(card.match(/class="blocked"/g)?.length ?? 0, 36 - visible)
+  }
+})
+test('NumPy examples reproduce every output in the visualization', (t) => {
+  const cases = []
+  for (const { id } of methods)
+    for (const sample of samples.keys())
+      for (let head = 0; head < (multi(id) ? 4 : 1); head++) {
+        const model = calculate(id, sample, head)
+        model.rows.forEach(({ output }, query) => {
+          const { setup, body } = pythonExample(model, head, query)
+          cases.push([`${id}/${sample}/${head}/${query}`, setup + '\n\n' + body, output])
+        })
+      }
+  const check = `
+import json, sys
+try:
+    import numpy as np
+except ModuleNotFoundError:
+    sys.exit(77)
+for name, source, expected in json.load(sys.stdin):
+    scope = {"print": lambda x: None}
+    exec(compile(source, name, "exec"), scope)
+    np.testing.assert_allclose(scope["out"], expected, atol=1e-9, rtol=0, err_msg=name)
+`
+  const result = spawnSync('python3', ['-c', check], { input: JSON.stringify(cases), encoding: 'utf8' })
+  if (result.error?.code === 'ENOENT' || result.status === 77) return t.skip('Requires Python 3 and NumPy')
+  assert.ifError(result.error)
+  assert.equal(result.status, 0, result.stderr)
 })
 test('self-attention agrees with a direct dot product and normalized weighted sum', () => {
   const { rows, values, keys } = calculate('self')
@@ -57,15 +104,38 @@ test('head sharing changes only the intended K/V groups', () => {
   }
 })
 test('visibility patterns, prefix boundary, cross-source data and rotations', () => {
-  const seen = (id, i) => calculate(id).rows[i].weights.flatMap((w, j) => (w ? [j] : []))
+  const seen = (id, i) => calculate(id).rows[i].visible.flatMap((v, j) => (v ? [j] : []))
   assert.deepEqual(seen('causal', 2), [0, 1, 2])
   assert.deepEqual(seen('window', 5), [3, 4, 5])
   assert.deepEqual(seen('prefix', 0), [0, 1, 2])
   assert.deepEqual(seen('sinks', 5), [0, 4, 5])
   assert.deepEqual(seen('global', 4), [0, 3, 4, 5])
+  assert.deepEqual(seen('linear', 2), [0, 1, 2])
+  assert.deepEqual(seen('csa', 5), [2, 3, 4, 5])
+  assert.deepEqual(seen('knn', 5), [1, 4, 5])
+  assert.deepEqual(seen('sdm', 5), [1, 2, 3, 5])
+  assert.deepEqual(seen('nsa', 5), [0, 1, 2, 3, 4, 5])
+  assert.ok(calculate('moh', 0, 1).rows[5].visible.every((v) => !v))
   assert.notDeepEqual(calculate('cross').targets, calculate('cross').labels)
   const base = calculate('self')
   calculate('rope').rows.forEach((r, i) => close(r.scores[i], base.rows[i].scores[i]))
+})
+test('excluded pairs use dashes throughout, while a visible zero stays numeric', () => {
+  const model = calculate('causal')
+  const method = methods.find((m) => m.id === model.id)
+  for (const stage of [0, 2, 3, 4]) {
+    for (const compact of [true, false]) {
+      const grid = matrix(model, 2, stage, 4, compact)
+      assert.match(grid, /aria-label="sat → the 참조 안 함"[^>]*data-pair="2,4">-<\/button>/)
+    }
+    const chart = walkthrough(model, 2, stage, 4, 0)
+    assert.doesNotMatch(chart, />0\.0%<|>−∞</)
+    assert.match(chart, />-</)
+    assert.match(explanation(method, model, 2, stage, 4), /참조하지 않습니다/)
+  }
+  model.rows[2].weights[1] = 0
+  assert.match(matrix(model, 2, 3, 1), /data-pair="2,1">0\.0%</)
+  assert.match(walkthrough(model, 2, 0, 1, 0), />0\.0%</)
 })
 test('memory readout matches an independent recurrent accumulation', () => {
   for (const id of ['linear', 'gdn', 'delta']) {
@@ -112,6 +182,11 @@ test('all methods, samples, heads, rows and five stages render with valid number
         assert.equal(model.targets.length, 6)
         assert.equal(model.labels.length, 6)
         model.rows.forEach((row, i) => {
+          assert.equal(row.visible.length, row.weights.length)
+          row.visible.forEach((seen, j) => {
+            assert.equal(typeof seen, 'boolean')
+            if (!seen) close(row.weights[j], 0)
+          })
           assert.ok([...row.weights, ...row.output].every(Number.isFinite), m.id)
           assert.ok(
             row.scores.every((s) => Number.isFinite(s) || s === -Infinity),

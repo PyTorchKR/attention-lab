@@ -73,6 +73,7 @@ export const multi = (id) =>
     id,
     'mha mqa gqa mla tpa cca cla alternating duo msa talking moh retention alibi minference csa2 shift nca',
   )
+export const kvCount = { mha: 4, mqa: 1, gqa: 2, msa: 2 }
 export const recurrent = (id) =>
   belongs(id, 'linear performer retention lightning gla delta gdn kda product gdn2 sda infini loglinear sdm')
 const cross = (id) => belongs(id, 'cross additive luong')
@@ -82,7 +83,7 @@ const full = (id) =>
     id,
     'self global bigbird lsh routing relative bucket disentangled qknorm sigmoid talking linformer nystrom flash paged ring sage',
   )
-export const initialQuery = (id) => (full(id) ? 2 : 5)
+export const initialQuery = (id) => (full(id) || id === 'causal' ? 2 : 5)
 
 // Evaluate a row in tiles. A larger local maximum rescales the previous sum.
 export function online(scores, values, order) {
@@ -142,9 +143,10 @@ function memory(id, q, keys, i, head) {
   }
   const delta = !belongs(id, 'retention lightning gla')
   const size = id === 'sda' || id === 'sdm' ? 4 : 2
+  const firstBank = (x) => x[0] >= 0
   const feature = (x) =>
     id === 'sdm'
-      ? x[0] >= 0
+      ? firstBank(x)
         ? [...unit(x), 0, 0]
         : [0, 0, ...unit(x)]
       : unit(size === 4 ? x.concat(rotate(x, 0.65)) : x)
@@ -182,7 +184,13 @@ function memory(id, q, keys, i, head) {
   return {
     scores: keys.map((k, j) => (j <= i ? dot(feature(k), u) : -Infinity)),
     weights: state.map((s) => dot(s, u)),
-    rule: delta ? '기억 감쇠 → 예측 오차로 수정 → q로 읽기' : 'Sₜ = γ ⊙ Sₜ₋₁ + kₜ vₜᵀ',
+    visible: id === 'sdm' ? keys.map((k) => firstBank(k) === firstBank(q)) : undefined,
+    rule:
+      id === 'sdm'
+        ? '첫 성분의 부호가 같은 주소에서 읽기'
+        : delta
+          ? '기억 감쇠 → 예측 오차로 수정 → q로 읽기'
+          : 'Sₜ = γ ⊙ Sₜ₋₁ + kₜ vₜᵀ',
     trace,
   }
 }
@@ -282,7 +290,7 @@ function project(id, sample, head) {
       : cross(id)
         ? samples[sample][1].split(' ')
         : words
-  return { keys, queries, values, labels, targets, kv, layer, setup, note }
+  return { inputs, source, keys, queries, values, labels, targets, kv, layer, setup, note }
 }
 
 // Compressed and routed examples expose effective contributions on the original
@@ -304,6 +312,7 @@ function sparse(id, i, q, keys, scores, head, queries) {
     const weights = keys.map((_, j) => sum(groups.map((b, l) => (b.includes(j) ? p[l] / b.length : 0))))
     return {
       weights,
+      visible: keys.map((_, j) => groups.some((b) => b.includes(j))),
       rule,
       trace: trace + ' · ' + groups.map((b, l) => names(b) + '번 ' + fmt(p[l])).join(' / '),
     }
@@ -338,6 +347,7 @@ function sparse(id, i, q, keys, scores, head, queries) {
     const weights = old.length ? local.map((x, j) => 0.6 * x + (j === old[0] ? 0.4 : 0)) : local
     return {
       weights,
+      visible: keys.map((_, j) => old.includes(j) || (recent(j) && j <= i)),
       rule: '최근 2칸 + 외부 기억 상위 1개',
       trace: old.length ? '과거 ' + (old[0] + 1) + '번에 40% 배정' : '읽을 과거 구간이 없습니다.',
     }
@@ -372,7 +382,7 @@ function sparse(id, i, q, keys, scores, head, queries) {
       return {
         weights: plus(scale(mem, 0.4), scale(localWeights, 0.6)),
         rule: '0.4 × 과거 기억 + 0.6 × 최근 창',
-        trace: '이전 구간의 선형 계수 ' + vec(mem),
+        trace: '이전 구간의 선형 계수 ' + vec(mem.slice(0, old.length)),
       }
     }
     return pool(
@@ -592,12 +602,14 @@ export function calculate(id, sample = 0, head = 0) {
       rule = result.rule
       trace = result.trace
     }
+    // A read can cancel to zero. Track reachable values independently of magnitude.
+    const visible = scores.map((s, j) => keep(j) && Number.isFinite(s) && (result?.visible?.[j] ?? true))
     const alt = dots(rotate(q, 1.45))
     if (id === 'diff') {
       const other = weighted(alt, causal)
       weights = plus(softmax(scores), scale(other, -0.8))
       rule = 'softmax(A) − 0.8 × softmax(B)'
-      trace = '두 번째 분포 ' + vec(other)
+      trace = '현재까지의 두 번째 분포 ' + vec(other.slice(0, i + 1))
     }
     if (id === 'talking') {
       scores = plus(scale(scores, 0.7), scale(alt, 0.3))
@@ -615,6 +627,7 @@ export function calculate(id, sample = 0, head = 0) {
     }
     if (id === 'moh') {
       const active = head === 0 || head === 1 + (i % 3)
+      if (!active) visible.fill(false)
       rule = '공통 헤드 1 + 선택 헤드 ' + (2 + (i % 3))
       weights = scale(softmax(scores), active ? 0.5 : 0)
       trace = active ? '이 헤드의 비중은 0.5입니다.' : '이 위치에서 선택되지 않은 헤드입니다.'
@@ -643,7 +656,7 @@ export function calculate(id, sample = 0, head = 0) {
       output = scale(output, gate)
     }
     if (id === 'async') trace = '시점 ' + (i + 1) + '에서 계산 → 한 단계 늦춰 시점 ' + (i + 2) + '에서 사용'
-    return { q, scores, weights, output, rule, trace, tiles }
+    return { q, scores, weights, visible, output, rule, trace, tiles }
   })
   return {
     id,

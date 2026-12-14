@@ -1,10 +1,17 @@
-import { fmt, vec, recurrent } from './math.js'
+import { fmt, vec, recurrent, kvCount } from './math.js'
 import { icon } from './icons.js'
 
 export const steps = ['전체 흐름', 'Q · K · V', '점수 계산', '가중치', '출력']
 const list = [0, 1, 2, 3, 4, 5]
 const percent = (x) => (100 * x).toFixed(1) + '%'
-const number = (model, x) => (model.coefficient ? fmt(x) : percent(x))
+export function pairValue(model, row, j, score = false) {
+  if (!row.visible[j]) return '-'
+  if (score) return fmt(row.scores[j])
+  return model.coefficient ? fmt(row.weights[j]) : percent(row.weights[j])
+}
+const excluded = '참조 안 함'
+const maskLegend = (rows) =>
+  rows.some((r) => r.visible.includes(false)) ? `<span class="mask-key"><b>-</b> ${excluded}</span>` : ''
 function lines(model, query, focus) {
   const pos = (j) => (j + 0.5) * 100
   const path = (i, j) => `M${pos(i)} 0 C${pos(i)} 92 ${pos(j)} 68 ${pos(j)} 160`
@@ -19,7 +26,7 @@ function lines(model, query, focus) {
   const peak = Math.max(...model.rows[query].weights.map(Math.abs), 0.001)
   model.rows.forEach((row, i) =>
     row.weights.forEach((w, j) => {
-      if (!w) return
+      if (!model.rows[query].visible[j] || !w) return
       const line = path(i, j)
       if (i !== query) {
         base += `<path d="${line}" stroke="var(--c${j})" stroke-opacity="${0.11 + Math.min(Math.abs(w), 1) * 0.27}" stroke-width="1.2"/>`
@@ -48,10 +55,10 @@ function network(model, query, focus) {
     .join('')
   const last = labels
     .map((word, j) => {
-      const blocked = !row.weights[j]
+      const blocked = !row.visible[j]
       return `<div style="--color:var(--c${j})" class="target ${blocked ? 'masked' : ''} ${focus === j ? 'focused' : ''}">
-      <button data-key="${j}" aria-pressed="${focus === j}" class="token" aria-label="${j + 1}번 ${word} 상세 계산">${word}</button>
-      <span class="num">${number(model, row.weights[j])}</span></div>`
+      <button data-key="${j}" aria-pressed="${focus === j}" class="token" aria-label="${j + 1}번 ${word} ${blocked ? excluded : pairValue(model, row, j)} 상세 계산">${word}</button>
+      <span class="num">${pairValue(model, row, j)}</span></div>`
     })
     .join('')
   return `<div class="net">
@@ -59,15 +66,15 @@ function network(model, query, focus) {
     <div class="tokens queries">${first}</div>
     ${lines(model, query, focus)}
     <div class="tokens keys">${last}</div>
-    <div class="caption bottom"><strong>Key <span>· 단서</span></strong><span>${name}${row.weights.some((w) => w < 0) ? ' · 점선은 음수' : ''}</span></div>
+    <div class="caption bottom"><strong>Key <span>· 단서</span></strong><span>${maskLegend([row])}${name}${row.weights.some((w) => w < 0) ? ' · 점선은 음수' : ''}</span></div>
   </div>`
 }
 
 export function matrix(model, query, stage, focus, compact = false) {
   const { targets, labels, rows } = model
   const title = stage === 2 ? '점수' : model.coefficient ? '기여 계수' : '가중치'
-  const values = rows.map((r) => (stage === 2 ? r.scores : r.weights))
-  const peak = Math.max(...values.flat().filter(Number.isFinite).map(Math.abs))
+  const values = rows.flatMap((r) => (stage === 2 ? r.scores : r.weights).filter((_, j) => r.visible[j]))
+  const peak = Math.max(0.001, ...values.map(Math.abs))
   const header = labels.map((word, j) => `<span style="color:var(--c${j})">${word}</span>`).join('')
   const body = targets
     .map(
@@ -75,16 +82,17 @@ export function matrix(model, query, stage, focus, compact = false) {
         `<button class="rowname ${i === query ? 'highlight' : ''}" data-query="${i}">${word}</button>` +
         labels
           .map((key, j) => {
-            const v = values[i][j]
-            const text = stage === 2 ? fmt(v) : number(model, v)
-            const strength = Number.isFinite(v) ? Math.min(1, Math.abs(v) / peak) : 0
-            return `<button class="cell ${i === query && (focus === null || focus === j) ? 'lit' : ''}" style="--intensity:${strength * 75 + 4}%;--ink:${v < 0 ? '#fc7f9e' : '#9574ff'}" aria-label="${word} → ${key} ${text}" data-pair="${i},${j}">${text}</button>`
+            const row = rows[i]
+            const v = stage === 2 ? row.scores[j] : row.weights[j]
+            const text = pairValue(model, row, j, stage === 2)
+            const strength = row.visible[j] ? Math.min(1, Math.abs(v) / peak) : 0
+            return `<button class="cell ${row.visible[j] ? '' : 'blocked'} ${i === query && (focus === null || focus === j) ? 'lit' : ''}" style="--intensity:${strength * 75 + 4}%;--ink:${v < 0 ? '#fc7f9e' : '#9574ff'}" aria-label="${word} → ${key} ${row.visible[j] ? text : excluded}" data-pair="${i},${j}">${text}</button>`
           })
           .join(''),
     )
     .join('')
   return `<div class="matrix ${compact ? 'compact' : ''}"><span class="axis">Q ↓ K →</span>${header}${body}</div>
-    <div class="legend">${title} 크기 <span>작음</span><i></i> 큼 ${values.flat().some((v) => v < 0 && Number.isFinite(v)) ? ' · 분홍은 음수' : ''}</div>`
+    <div class="legend">${maskLegend(rows)}${title} 크기 <span>작음</span><i></i> 큼 ${values.some((v) => v < 0) ? ' · 분홍은 음수' : ''}</div>`
 }
 
 export function explanation(method, model, query, stage, focus) {
@@ -92,17 +100,18 @@ export function explanation(method, model, query, stage, focus) {
   const j = focus ?? weights.map(Math.abs).indexOf(Math.max(...weights.map(Math.abs)))
   const token = model.targets[query],
     key = model.labels[j]
-  const weight = number(model, weights[j])
+  const weight = pairValue(model, model.rows[query], j)
+  const blocked = !model.rows[query].visible[j]
   const basic = ['self', 'causal', 'mha', 'gqa', 'mqa', 'cross', 'window', 'flash', 'paged', 'ring'].includes(
     method.id,
   )
-  const scoreText = Number.isFinite(scores[j])
+  const scoreText = !blocked
     ? basic
       ? vec(q) + ' · ' + vec(model.keys[j]) + ' / √2 = ' + fmt(scores[j])
       : rule + ' · ' + fmt(scores[j])
-    : '마스크 → −∞'
+    : rule
   const probability =
-    basic && Number.isFinite(scores[j])
+    basic && !blocked
       ? 'exp(' + fmt(scores[j]) + ') / ' + fmt(scores.reduce((s, n) => s + Math.exp(n), 0)) + ' ≈ ' + weight
       : key + ' · ' + weight + ' / 합계 ' + fmt(weights.reduce((x, y) => x + y, 0))
   const lead =
@@ -119,7 +128,7 @@ export function explanation(method, model, query, stage, focus) {
     ],
     [
       linear ? '기억에 반영할 정보 찾기' : '점수와 참조 범위 정하기',
-      `‘${token}’의 질문과 ‘${key}’의 단서를 비교합니다. ${!Number.isFinite(scores[j]) ? '이 위치는 마스크로 제외됩니다.' : linear ? '기억의 갱신과 읽기 과정을 분리해 보세요.' : basic ? '두 성분의 곱을 더한 뒤 차원 수의 제곱근으로 나눕니다.' : '아래는 개별 점수와 이 기법의 처리 규칙입니다.'}`,
+      `‘${token}’의 질문과 ‘${key}’의 단서를 비교합니다. ${linear ? '기억의 갱신과 읽기 과정을 분리해 보세요.' : basic ? '두 성분의 곱을 더한 뒤 차원 수의 제곱근으로 나눕니다.' : '아래는 개별 점수와 이 기법의 처리 규칙입니다.'}`,
       scoreText,
     ],
     [
@@ -137,6 +146,10 @@ export function explanation(method, model, query, stage, focus) {
       `출력(${token}) = ${vec(output)}`,
     ],
   ][stage]
+  if (blocked && stage !== 1) {
+    info[1] = `‘${token}’은 ‘${key}’의 값을 참조하지 않습니다. ${rule}`
+    if (stage !== 4) info[2] = `${token} → ${key}  ·  - (${excluded})`
+  }
   return `<div class="explain">
     <div class="stepnumber">STEP 0${stage + 1} <span>/ 05</span></div>
     <h2>${info[0]}</h2><p>${info[1]}</p>
@@ -151,7 +164,7 @@ export function mini(method, model) {
   const squares = model.rows
     .flatMap((row, i) =>
       row.weights.map((w, j) => {
-        const alpha = w ? 0.24 + 0.76 * Math.min(1, Math.abs(w) * 2.8) : 0.07
+        const alpha = row.visible[j] ? 0.24 + 0.76 * Math.min(1, Math.abs(w) * 2.8) : 0.07
         return `<rect x="${j * 4}" y="${i * 4}" width="3.1" height="3.1" rx=".65" opacity="${alpha}"/>`
       }),
     )
@@ -159,11 +172,43 @@ export function mini(method, model) {
   return `<svg class="mini" width="19" height="19" viewBox="0 0 24 24" fill="${colors[method.group]}" aria-hidden="true">${squares}</svg>`
 }
 
+export function galleryCard(method, model) {
+  const { id, rows } = model
+  const count = rows.reduce((n, row) => n + row.visible.filter(Boolean).length, 0)
+  const peak = Math.max(...rows.flatMap((r) => r.weights.map(Math.abs)), 0.001)
+  const grid = rows
+    .flatMap((r) =>
+      r.weights.map((w, j) =>
+        r.visible[j]
+          ? `<i style="--ink:var(--c${w < 0 ? 4 : 2});--intensity:${24 + 76 * Math.sqrt(Math.abs(w) / peak)}%"></i>`
+          : '<i class="blocked">-</i>',
+      ),
+    )
+    .join('')
+  const heads = kvCount[id]
+  const sharing = heads
+    ? `<span class="shared-kv">Q ${list
+        .slice(0, 4)
+        .map((h) => `<b style="--color:var(--c${Math.floor((h * heads) / 4)})">${h + 1}</b>`)
+        .join('')}
+        → KV ${heads}벌</span>`
+    : ''
+  return `<a class="gallery-card" href="#${id}">
+    <div class="card-title">${method.title} <small>${method.year}</small></div>
+    <div class="card-content">
+      <div class="thumbnail" aria-hidden="true">${grid}</div>
+      <div>${sharing}<p>${method.summary}</p></div>
+    </div>
+    <div class="card-bottom">${id === 'attnres' ? '층' : '토큰'} 참조 ${count} / 36
+      <span>살펴보기 ${icon('arrow', 14)}</span></div>
+  </a>`
+}
+
 // Four linked views of the same selected row. Keep a stable token order so
 // changes in the mask or in a coefficient can be followed across steps.
 function headDiagram(model, head) {
   const { id, layer } = model
-  const count = id === 'gqa' || id === 'msa' ? 2 : id === 'mha' ? 4 : 1
+  const count = kvCount[id] ?? 1
   const to = (h) => Math.floor((h * count) / 4)
   const wires = [0, 1, 2, 3]
     .map((h) => {
@@ -215,11 +260,11 @@ export function walkthrough(model, query, stage, focus, head) {
   if (stage === 3 && row.tiles) return tileDiagram(model, row)
   const state = stage === 2 && recurrent(model.id) && model.id !== 'infini'
   const numbers = stage === 2 ? row.scores : row.weights
-  const peak = Math.max(0.001, ...numbers.filter(Number.isFinite).map(Math.abs))
+  const peak = Math.max(0.001, ...numbers.filter((_, j) => row.visible[j]).map(Math.abs))
   const col = (
     j,
     content,
-  ) => `<div style="--color:var(--c${j})" class="work-col ${j === focus ? 'focused' : ''}">
+  ) => `<div style="--color:var(--c${j})" class="work-col ${j === focus ? 'focused' : ''} ${row.visible[j] ? '' : 'masked'}">
     <button class="token" data-key="${j}">${model.labels[j]}</button>${content}</div>`
   let title, body, hint
   if (stage === 1) {
@@ -237,7 +282,7 @@ export function walkthrough(model, query, stage, focus, head) {
         (
           j,
         ) => `<div class="work-col ${j > query ? 'masked' : ''}"><button class="token ${j === query ? 'chosen' : ''}" data-query="${j}">${model.labels[j]}</button>
-      <div class="state-box">S${j + 1}</div><small>읽은 값</small>${parts(model.rows[j].output)}</div>`,
+      <div class="state-box">S${j + 1}</div>${j > query ? `<small>${excluded}</small><b>-</b>` : '<small>읽은 값</small>' + parts(model.rows[j].output)}</div>`,
       )
       .join('')
     hint = row.trace + ' · 각 위치의 질문으로 계산한 출력입니다.'
@@ -247,7 +292,9 @@ export function walkthrough(model, query, stage, focus, head) {
       .map((j) =>
         col(
           j,
-          `<small>값 × ${number(model, row.weights[j])}</small>${parts(model.values[j].map((v) => v * row.weights[j]))}`,
+          !row.visible[j]
+            ? `<small>${excluded}</small><b>-</b>`
+            : `<small>값 × ${pairValue(model, row, j)}</small>${parts(model.values[j].map((v) => v * row.weights[j]))}`,
         ),
       )
       .join('')
@@ -257,20 +304,17 @@ export function walkthrough(model, query, stage, focus, head) {
     body = list
       .map((j) => {
         const x = numbers[j]
-        const amount = Number.isFinite(x) ? Math.abs(x) / peak : 0
+        const amount = row.visible[j] ? Math.abs(x) / peak : 0
         return col(
           j,
           `<div class="bar ${x < 0 ? 'negative' : ''}"><i style="height:${amount * 100}%"></i></div>
-        <b>${stage === 2 ? fmt(x) : number(model, x)}</b>`,
+        <b>${pairValue(model, row, j, stage === 2)}</b>`,
         )
       })
       .join('')
-    hint =
-      stage === 2
-        ? row.rule + (numbers.some((v) => v === -Infinity) ? ' · −∞는 제외한 위치입니다.' : '')
-        : row.trace || '각 막대의 길이는 계수의 절댓값에 비례합니다.'
+    hint = stage === 2 ? row.rule : row.trace || '각 막대의 길이는 계수의 절댓값에 비례합니다.'
   }
   return `<div class="diagram"><h3>${title}</h3>
     ${state ? '' : `<div class="choose-row">${model.targets.map((w, i) => `<button data-query="${i}" aria-pressed="${query === i}">${w}</button>`).join('')}</div>`}
-    <div class="work-grid">${body}</div><p>${hint}</p></div>`
+    <div class="work-grid">${body}</div><p>${state ? '' : maskLegend([row])}${hint}</p></div>`
 }

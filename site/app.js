@@ -1,7 +1,9 @@
 import { groups, methods, sources } from './catalog.js'
-import { calculate, samples, initialQuery, multi, vec, fmt } from './math.js'
+import { notes } from './notes.js'
+import { pythonExample } from './examples.js'
+import { calculate, samples, initialQuery, multi, vec, kvCount } from './math.js'
 import { icon } from './icons.js'
-import { steps, walkthrough, matrix, explanation, mini } from './visual.js'
+import { steps, walkthrough, matrix, explanation, mini, pairValue, galleryCard } from './visual.js'
 
 const $ = (selector) => document.querySelector(selector)
 const $$ = (selector) => [...document.querySelectorAll(selector)]
@@ -60,6 +62,7 @@ const groupsMarkup = groups
   )
   .join('')
 $('#list').innerHTML = groupsMarkup
+$('#count').textContent = methods.length
 
 function filterNav() {
   let count = 0
@@ -80,12 +83,55 @@ function info(m) {
   return `<section class="info">
     <h3>${icon('doc')} 대표 논문</h3>${link(m.source, title, 'paper-name')}
     <small>${author} · ${m.year}</small>
+    <h3>${icon('bulb')} 설계 목적과 보고된 결과</h3><p>${notes[m.id][1]}</p>
     <h3>${icon('layers')} 관련 모델 · 연구</h3><div class="examples">${examples(m)}</div>
   </section>`
 }
+function study(m) {
+  const equation = notes[m.id][0].replaceAll('<', '&lt;').replace(/_\{([^}]+)\}/g, '<sub>$1</sub>')
+  return `<section class="further" id="study" tabindex="-1">
+    <div><h3>${icon('doc')} 핵심 수식 <small>학습용 예제</small></h3><p>${m.detail}</p>
+      <div class="equation">${equation}</div>
+      <details class="notation"><summary>기호와 예제 범위 ${icon('down', 15)}</summary>
+        <p>i는 질문 위치, j는 참조 위치, h는 헤드, ℓ은 층으로 모두 0부터 셉니다.
+        X는 입력, W는 투영 행렬, d는 키 차원, ᵀ는 전치, ⊙는 원소별 곱, σ는 시그모이드입니다.</p>
+        ${multi(m.id) ? '<p>H는 질문 헤드 수, G는 KV 그룹 수입니다. 헤드 선택기에서 1번을 고르면 코드에서 h = 0입니다. 층을 선택하는 기법에서는 h가 층 번호입니다.</p>' : ''}
+        <p>Attn은 점수 QKᵀ/√d에 행별 소프트맥스를 적용해 V를 가중합합니다.
+        sᵢⱼ는 점수, aᵢⱼ는 가중치, Jᵢ는 읽을 위치의 집합, Aᵢ(Jᵢ)는 그 위치만 사용한 출력입니다.</p>
+        ${m.group === 4 ? '<p>Sₜ는 t번째까지의 기억, γ는 남길 비율, β는 수정률입니다. 재귀 예제에서는 보통 qₜᵀ Sₜ로 읽습니다.</p>' : ''}
+        ${/Top|Pool/.test(equation) ? '<p>Top은 점수가 높은 항목부터 지정된 수만큼 고르고 Pool은 묶음의 평균을 냅니다.</p>' : ''}
+        <p>핵심 연산에 맞춰 표기를 단순화했습니다. 구체적인 숫자와 선택 규칙은 여섯 토큰 예제용이며, 여러 헤드나 층은 하나씩 계산합니다.</p>
+      </details>
+      <h3>${icon('info')} 고려할 점</h3><p>${m.limit}</p>
+    </div>${info(m)}</section>
+    <section class="implementation">
+      <div class="code-head"><h3>예제 구현 <small>Python · NumPy</small></h3>
+        <button class="outline" id="copyCode" aria-live="polite">전체 코드 복사</button></div>
+      <p>선택한 질문의 출력을 재현합니다. 압축·라우팅·게이트는 축소한 규칙을 쓰며 장치와 캐시 동작은 모의 계산입니다.</p>
+      <div class="source-code">
+        <details><summary>예제 입력과 공통 함수 ${icon('down', 15)}</summary><pre><code id="setup"></code></pre></details>
+        <pre><code id="implementation"></code></pre>
+        <div id="expected"></div>
+      </div>
+    </section>`
+}
+async function copyCode(b) {
+  stop()
+  const source = $('#setup').textContent + '\n\n' + $('#implementation').textContent
+  try {
+    await navigator.clipboard.writeText(source)
+    b.textContent = '복사했습니다'
+  } catch {
+    if (!b.isConnected) return
+    $('.source-code details').open = true
+    b.textContent = '코드를 직접 복사해 주세요'
+  }
+}
 function openLab() {
   main.innerHTML = `<div class="heading"><div><div class="title"><h1>${method.title}</h1><span class="year">${method.year}</span></div>
-    <p>${method.summary}</p></div>${link(method.source, icon('doc', 17) + '논문 보기', 'outline')}</div>
+    <p>${method.summary}</p></div><div class="study-links">
+      <button id="toStudy" class="outline">수식·코드 ${icon('down', 15)}</button>
+      ${link(method.source, icon('doc', 17) + '논문 보기', 'outline')}</div></div>
     <section id="board" aria-label="어텐션 시각화">
       <div class="toolbar">
         <div class="seg"><button data-mode="graph">${icon('network', 16)}연결도</button><button data-mode="matrix">${icon('grid', 16)}행렬</button></div>
@@ -103,14 +149,19 @@ function openLab() {
       </div>
       <div id="details" aria-live="polite"></div>
     </section>
-    <section class="further"><div><h3>${icon('bulb')} 핵심 원리</h3><p>${method.detail}</p>
-      <h3>${icon('info')} 고려할 점</h3><p>${method.limit}</p></div>${info(method)}</section>
+    ${study(method)}
     <p class="footnote">학습용 예제 · 모형 벡터로 계산하며 실제 모델의 내부 수치와 다릅니다.</p>`
   update()
 }
 function update() {
   const model = calculate(method.id, sample, head)
   const row = model.rows[query]
+  const { setup, body } = pythonExample(model, head, query)
+  $('#setup').textContent = setup
+  $('#implementation').textContent = body
+  $('#expected').textContent =
+    `${model.targets[query]} · i = ${query}${multi(method.id) ? ' · h = ' + head : ''} → ${vec(row.output)}`
+  $('#copyCode').textContent = '전체 코드 복사'
   const j = focus ?? row.weights.map(Math.abs).indexOf(Math.max(...row.weights.map(Math.abs)))
   const previous = document.activeElement
   const index = previous.closest('#figure')
@@ -126,7 +177,6 @@ function update() {
   })
   $('#prev').disabled = stage === 0
   $('#next').disabled = stage === steps.length - 1
-  const current = stage === 4 ? row.output : row.weights[j]
   const detail =
     stage === 1
       ? ['쿼리 Q', '키 K', '값 V']
@@ -137,15 +187,15 @@ function update() {
     stage === 1
       ? [vec(row.q), vec(model.keys[j]), vec(model.values[j])]
       : stage === 4
-        ? [vec(model.values[j]), vec(model.values[j].map((v) => v * row.weights[j])), vec(current)]
-        : [
-            fmt(row.scores[j]),
-            model.coefficient ? fmt(current) : (current * 100).toFixed(1) + '%',
+        ? [
             vec(model.values[j]),
+            row.visible[j] ? vec(model.values[j].map((v) => v * row.weights[j])) : '-',
+            vec(row.output),
           ]
+        : [pairValue(model, row, j, true), pairValue(model, row, j), vec(model.values[j])]
   $('#details').innerHTML =
     explanation(method, model, query, stage, focus) +
-    `<div class="inspect"><h3><span class="lightdot"></span>${model.targets[query]} ${icon('arrow', 16)}<span style="color:var(--c${j})">${model.labels[j]}</span><small>계산 상세</small></h3>
+    `<div class="inspect"><h3><span class="lightdot"></span>${model.targets[query]} ${icon('arrow', 16)}<span style="color:var(--c${j})">${model.labels[j]}</span><small>${row.visible[j] ? '계산 상세' : '참조 안 함'}</small></h3>
     ${detail.map((name, n) => `<div>${name}<b>${nums[n]}</b></div>`).join('')}</div>`
   setPlay()
 }
@@ -192,7 +242,7 @@ function compare() {
         const m = byId(id)
         const model = calculate(id, sample, multi(id) ? compareHead : 0)
         const row = model.rows[compareRow]
-        const kv = { mha: 4, mqa: 1, gqa: 2, msa: 2 }[id]
+        const kv = kvCount[id]
         const setup = kv ? '질문 헤드 4개 · KV ' + kv + '벌 · ' + model.setup : model.setup
         return `<section class="comparison">${select('pick' + n, (n ? '오른쪽' : '왼쪽') + ' 기법', pick(id))}
         <p>${m.summary}</p>${matrix(model, compareRow, 3, compareKey, true)}
@@ -204,21 +254,53 @@ function compare() {
         '',
       )}</div><p class="footnote">같은 예제 입력을 사용합니다. 여러 헤드나 층을 다루는 기법에는 선택한 번호를 적용합니다. 축과 투영 방식에 따라 값의 의미가 다릅니다. 색의 진하기는 각 행렬의 최댓값 기준입니다.</p>`
 }
+const searchFilters = () =>
+  `<label class="search">${icon('search')}<input type="search" id="term" placeholder="기법, 논문, 저자, 모델 검색" aria-label="기법, 논문, 저자, 모델 검색"></label>
+  ${select('category', '분류 선택', option(-1, '모든 분류', -1) + groups.map((g, i) => option(i, g.name, -1)).join(''))}`
+
+function gallery() {
+  main.innerHTML = `<div class="heading"><div><h1>어텐션 한눈에 보기</h1>
+    <p>행은 질문, 열은 참조할 위치입니다. 같은 예문에서 첫 번째 헤드 또는 층을 비교하세요.</p></div></div>
+    <div class="filters">${searchFilters()}${samplePicker()}</div>
+    <div class="gallery-key"><strong id="total" aria-live="polite"></strong>
+      <span><i></i>양수</span><span><i></i>음수</span><span class="mask-key"><b>-</b>참조 안 함</span>
+      <span>진하기는 기법별 최댓값 기준</span>
+      <label><input type="checkbox" id="patterns">패턴만 보기</label>
+    </div>
+    <div id="gallery"></div>
+    <p class="footnote">참조 수는 예제에서 값이 전달될 수 있는 위치 쌍을 센 것입니다. 압축과 기억을 거친 경로도 포함하므로 실제 연산량과 다릅니다. 같은 색의 질문 헤드는 KV를 공유합니다.</p>`
+  filterGallery()
+}
+function filterGallery() {
+  const data = filtered()
+  $('#total').textContent = data.length + '개 기법'
+  $('#gallery').innerHTML =
+    groups
+      .map((g, i) => {
+        const members = data.filter((m) => m.group === i)
+        if (!members.length) return ''
+        return `<section><h2>${g.name} <small>${members.length}</small></h2>
+      <div class="cards">${members.map((m) => galleryCard(m, calculate(m.id, sample))).join('')}</div></section>`
+      })
+      .join('') || '<p class="empty">조건에 맞는 기법이 없습니다.</p>'
+}
 function library() {
   main.innerHTML = `<div class="heading"><div><h1>논문·모델</h1><p>대표 논문과 적용 사례를 기법별로 연결했습니다. 연구 표시는 논문에서 실험한 사례입니다.</p></div>
     <button class="outline" id="download">${icon('download')}CSV 저장</button></div>
-    <div class="filters"><label class="search">${icon('search')}<input type="search" id="term" placeholder="기법, 논문, 저자, 모델 검색" aria-label="논문과 모델 검색"></label>
-    ${select('category', '분류 선택', option(-1, '모든 분류', -1) + groups.map((g, i) => option(i, g.name, -1)).join(''))}
+    <div class="filters">${searchFilters()}
     ${select('order', '정렬', option('new', '최신순', 'new') + option('old', '오래된 순', 'new'))}</div>
     <p id="results"></p><div id="papers"></div>`
   filterLibrary()
 }
 function filtered() {
-  return methods
-    .filter(
-      (m) => (+$('#category').value < 0 || +$('#category').value === m.group) && matches(m, $('#term').value),
-    )
-    .sort((a, b) => ($('#order').value === 'new' ? -1 : 1) * a.source.localeCompare(b.source))
+  const group = +$('#category').value
+  const term = $('#term').value
+  const data = methods.filter((m) => (group < 0 || group === m.group) && matches(m, term))
+  if (page === 'library') {
+    const direction = $('#order').value === 'new' ? -1 : 1
+    data.sort((a, b) => direction * a.source.localeCompare(b.source))
+  }
+  return data
 }
 function filterLibrary() {
   const data = filtered()
@@ -280,7 +362,7 @@ function route() {
   stop()
   document.body.classList.remove('drawer', 'expanded')
   const id = location.hash.slice(1)
-  page = ['compare', 'library'].includes(id) ? id : 'lab'
+  page = ['compare', 'library', 'gallery'].includes(id) ? id : 'lab'
   if (page === 'lab') {
     method = byId(id)
     head = stage = 0
@@ -297,6 +379,7 @@ function route() {
   }
   document.title = (page === 'lab' ? method.title : $('#' + page + 'Nav').textContent) + ' · Attention Lab'
   if (page === 'lab') openLab()
+  if (page === 'gallery') gallery()
   if (page === 'compare') {
     pair = [method.id, method.id === 'self' ? 'causal' : 'self']
     compareRow = initialQuery(method.id)
@@ -360,6 +443,13 @@ main.addEventListener('click', (e) => {
     return
   }
   if (b.id === 'play') return play()
+  if (b.id === 'copyCode') return copyCode(b)
+  if (b.id === 'toStudy') {
+    stop()
+    $('#study').focus({ preventScroll: true })
+    $('#study').scrollIntoView()
+    return
+  }
   if (b.id === 'expand') return toggleExpand()
   if (d.mode) mode = d.mode
   else stop()
@@ -386,15 +476,16 @@ main.addEventListener('click', (e) => {
   update()
 })
 main.addEventListener('input', (e) => {
-  if (e.target.id === 'term') filterLibrary()
+  if (e.target.id !== 'term') return
+  if (page === 'gallery') filterGallery()
+  else filterLibrary()
 })
 main.addEventListener('change', (e) => {
   const { id, value } = e.target
+  if (id === 'term' || id === 'patterns') return
   if (id === 'sample') sample = +value
-  if (page === 'library') {
-    if (id !== 'term') filterLibrary()
-    return
-  }
+  if (page === 'gallery') return filterGallery()
+  if (page === 'library') return filterLibrary()
   if (page === 'compare') {
     if (id.startsWith('pick')) pair[+id.at(-1)] = value
     if (id === 'compareHead') compareHead = +value

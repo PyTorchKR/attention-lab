@@ -1,18 +1,25 @@
 # Attention Lab
 
-[시각화 열기](https://9bow.github.io/attention-visualizer/) · [기법 비교](https://9bow.github.io/attention-visualizer/#compare) · [논문과 모델](https://9bow.github.io/attention-visualizer/#library)
+[시각화 열기](https://9bow.github.io/attention-visualizer/) · [한눈에 보기](https://9bow.github.io/attention-visualizer/#gallery) · [기법 비교](https://9bow.github.io/attention-visualizer/#compare) · [논문과 모델](https://9bow.github.io/attention-visualizer/#library)
 
 토큰 하나를 고르면 그 토큰이 어떤 정보를 참고하고 어떤 값을 만드는지 보여 주는 한국어 어텐션 실험실입니다. 예문, 질문 위치, 키, 헤드 또는 층을 바꿔 결과를 비교할 수 있습니다.
 
 ## 먼저 해 볼 실험
 
 1. [Self-Attention](https://9bow.github.io/attention-visualizer/#self)에서 `sat`을 누르고 `cat`으로 이어지는 선을 찾습니다. 재생을 누르면 벡터, 점수, 가중치, 출력 순으로 계산이 진행됩니다. 행렬의 행은 질문, 열은 참고하는 위치입니다.
-2. [Causal Attention](https://9bow.github.io/attention-visualizer/#causal)에서 세 번째 단어를 고릅니다. 이후 세 칸은 마스크 때문에 가중치가 0입니다.
+2. [Causal Attention](https://9bow.github.io/attention-visualizer/#causal)에서 세 번째 단어를 고릅니다. 뒤의 세 칸은 참조하지 않아 빗금과 `-`로 표시됩니다. 행렬에서 해당 칸을 눌러 제외 규칙을 확인하세요.
 3. [GQA](https://9bow.github.io/attention-visualizer/#gqa)의 두 번째 단계에서 헤드를 바꿔 봅니다. Q1과 Q2는 같은 KV에 연결됩니다. MHA와 MQA에서도 같은 그림을 비교할 수 있습니다.
 4. [FlashAttention](https://9bow.github.io/attention-visualizer/#flash)의 네 번째 단계에서 두 토큰씩 처리한 부분 출력을 확인합니다. 마지막 출력은 같은 입력의 일반 어텐션과 같습니다.
 5. [Gated DeltaNet](https://9bow.github.io/attention-visualizer/#gdn)에서 왼쪽부터 기억이 변하는 과정을 살펴봅니다. 차분이나 재귀 방식의 기여 계수는 음수일 수 있습니다.
 
 방향키로 단계를 이동하고 스페이스로 재생을 조절합니다. `/` 키로 검색을 시작할 수 있습니다. 논문·모델 화면에서 CSV를 저장하면 현재 필터에 맞는 기법과 적용 사례, 근거 URL을 함께 받을 수 있습니다.
+
+## 패턴과 구현 비교
+
+- **한눈에 보기**에서 예문과 분류를 고르고 **패턴만 보기**를 켜면 6×6 행렬을 모아서 볼 수 있습니다. [Sebastian Raschka의 LLM Architecture Gallery](https://sebastianraschka.com/llm-architecture-gallery/#architecture-gallery)를 참고해 구성했습니다.
+- **참조 수**는 선택한 예문의 첫 헤드 또는 층에서 원래 값이 출력에 전달될 수 있는 위치 쌍을 셉니다. 압축된 요약이나 기억을 통한 경로도 포함합니다. 실제 연산량이나 메모리 사용량은 이 수만으로 판단할 수 없습니다. 참조한 계수가 0이거나 반올림해 0이 되면 숫자로 표시합니다.
+- 각 기법의 **수식·코드**에서 [핵심 수식과 대표 자료의 보고 결과](site/notes.js)를 확인할 수 있습니다. 속도와 품질은 해당 논문의 실험 조건에서 얻은 결과입니다. 여러 기법이 함께 들어간 모델·시스템의 결과는 그 범위를 밝혔습니다.
+- **전체 코드 복사**를 누르면 현재 예문과 질문, 헤드 또는 층에 맞는 [Python 예제](site/examples.js)에 입력과 공통 함수까지 포함됩니다. NumPy가 있는 환경에서 실행해 마지막 출력 두 성분을 화면의 반올림 값과 비교할 수 있습니다. 코드의 위치와 헤드 번호는 0부터 셉니다.
 
 ## 수록 기준과 해석
 
@@ -40,3 +47,5 @@ python3 -m http.server 4278 --bind 127.0.0.1 --directory site
 ```
 
 [로컬 페이지](http://127.0.0.1:4278/)에서 실행합니다. 테스트는 카탈로그의 참조 무결성, 마스크, KV 공유, 직접 계산과의 일치, 모든 예문과 선택 가능한 헤드의 단계별 화면 생성을 확인합니다. `main`에 푸시하면 [Pages 워크플로](.github/workflows/pages.yml)가 테스트를 통과한 `site/`만 배포합니다.
+
+`python3`와 NumPy가 있으면 `node --test`에서 모든 예문·헤드·질문에 대해 예제 코드를 실행하고 JavaScript 출력과 절대 오차 `1e-9` 이내로 일치하는지도 검사합니다. 둘 중 하나가 없으면 이 검사만 건너뜁니다.
