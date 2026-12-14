@@ -15,6 +15,8 @@ import {
   qwenLayers,
 } from './compare.js'
 import { icon } from './icons.js'
+import { papers } from './papers.js'
+import { enlargePaper, paperReference, paperView, studyDiagram } from './paper-view.js'
 import { cellAddress, cellCount, cellIndex, projectionView } from './projection.js'
 import { steps, walkthrough, matrix, explanation, mini, pairValue, galleryCard } from './visual.js'
 
@@ -44,6 +46,9 @@ const searchIndex = new Map(
       m.category,
       m.year,
       m.summary,
+      papers[m.id].ko,
+      papers[m.id].en,
+      papers[m.id].math,
       en.alias,
       en.category,
       en.summary,
@@ -128,7 +133,9 @@ function info(m) {
 }
 function study(m) {
   const equation = notes[m.id][0].replaceAll('<', '&lt;').replace(/_\{([^}]+)\}/g, '<sub>$1</sub>')
-  return `<section class="further" id="study" tabindex="-1">
+  return `${paperView(m)}
+    <dialog id="paperZoom" aria-labelledby="paperZoomTitle"></dialog>
+    <section class="further">
     <div><h3>${icon('doc')} ${t('핵심 수식', 'Key equation')} <small>${t('학습용 예제', 'Worked example')}</small></h3><p>${m.detail}</p>
       <div class="equation">${equation}</div>
       <details class="notation"><summary>${t('기호와 예제 범위', 'Notation and scope')} ${icon('down', 15)}</summary>
@@ -207,6 +214,12 @@ function openLab() {
     </section>
     ${study(method)}
     <p class="footnote">${t('학습용 예제 · 모형 벡터로 계산하며 실제 모델의 내부 수치와 다릅니다.', 'This example uses illustrative vectors. The numbers do not come from a trained model.')}</p>`
+  const preview = $('#paperFigure')
+  if (preview) {
+    preview.querySelector('img').onerror = () => {
+      preview.outerHTML = studyDiagram(method)
+    }
+  }
   update()
 }
 function resetSelection() {
@@ -522,12 +535,19 @@ function download() {
       t('연도', 'Year'),
       t('대표 논문', 'Reference paper'),
       t('출처', 'Source'),
+      t('논문 해설', 'Paper explanation'),
+      t('수식', 'Formula'),
+      t('수식 근거', 'Formula reference'),
+      t('원문 페이지', 'Paper page'),
+      t('그림 번호', 'Figure'),
+      t('그림 페이지', 'Figure page'),
       t('사례', 'Example'),
       t('구분', 'Type'),
       t('근거', 'Evidence'),
     ],
   ]
-  for (const m of filtered())
+  for (const m of filtered()) {
+    const paper = paperReference(m)
     for (const e of m.examples)
       rows.push([
         m.category,
@@ -539,10 +559,17 @@ function download() {
         m.year,
         sources[m.source][0],
         paperUrl(m.source),
+        paper.description,
+        paper.math,
+        paper.reference,
+        paper.url,
+        paper.figure,
+        paper.figureUrl,
         e.name,
         e.study ? t('연구', 'Study') : t('모델·시스템', 'Model or system'),
         paperUrl(e.ref || m.source),
       ])
+  }
   const csv = rows.map((r) => r.map((v) => '"' + v.replaceAll('"', '""') + '"').join(',')).join('\r\n')
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }))
@@ -712,6 +739,11 @@ main.addEventListener('click', (e) => {
   if (b.id === 'play') return play()
   if (b.id === 'playCells') return play(true)
   if (b.id === 'copyCode') return copyCode(b)
+  if (b.id === 'paperFigure') {
+    stop()
+    return enlargePaper(method)
+  }
+  if (b.closest('dialog')) return
   if (b.id === 'toStudy') {
     stop()
     $('#study').focus({ preventScroll: true })

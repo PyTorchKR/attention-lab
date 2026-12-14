@@ -28,6 +28,17 @@ X → QKV에서 결과 한 칸을 고르면 입력 행과 가중치 열에서 �
 - **V**의 `sat` 행 첫 칸은 `1.5 × 0.7 + 0.6 × 0 + 1 × 0 + 0.85 × (−0.3) = 0.795`입니다. 교차 어텐션에서는 디코더 입력 X로 Q를, 인코더 입력 Y로 K·V를 만듭니다. 회전·정규화 등이 이어질 때는 투영값 Z와 후속 연산을 구분해 표시합니다.
 - W는 학습 때 정해지며 추론 중 입력을 바꿔도 같은 헤드에서는 유지됩니다. 이 예제는 직접 지정한 계수를 씁니다. W의 칸을 누르면 선택한 투영값 z에만 손실 `(z − 1)² / 2`를 적용하고 학습률 0.1로 해당 가중치를 한 번 갱신하는 예시를 보여 줍니다. 어텐션 결과에는 적용하지 않습니다.
 
+## 논문으로 이해하기
+
+기법 화면 상단의 **수식·코드**를 누르면 [80개 기법의 원문 해설](site/papers.js)이 열립니다. 식 번호가 있는 경우에는 원문의 핵심 항을 읽기 쉽게 정리하고, 설명이나 알고리즘을 식으로 옮긴 경우에는 근거가 된 절 또는 알고리즘 번호를 표시합니다. 아래의 학습용 수식과 Python 코드는 여섯 토큰 예제에 맞춘 계산입니다.
+
+- [Self-Attention](https://9bow.github.io/attention-visualizer/#self)에서 [원 논문 식 (1)과 그림 2](https://arxiv.org/pdf/1706.03762v7#page=4)를 열고, V가 어느 행렬곱에 들어가는지 확인해 보세요.
+- [GQA](https://9bow.github.io/attention-visualizer/#gqa)의 [그림 2](https://arxiv.org/pdf/2305.13245v3#page=2)를 확대하면 그룹마다 키와 값을 공유하는 방식을 비교할 수 있습니다.
+- 원문 이미지는 해당 버전의 arXiv 자료에서 불러오거나 [출처와 이용 조건을 표시한 PDF 발췌본](site/figures/CREDITS.md)을 사용합니다. 직접 만든 그림은 **학습용 구조도**로 표시합니다. 외부 그림을 불러오지 못해도 해설과 구조도, 원문 링크를 볼 수 있습니다.
+- 해설은 두 언어로 검색할 수 있습니다. **논문·모델**에서 저장한 CSV에는 현재 언어의 해설, 수식과 근거, 버전과 쪽을 지정한 PDF 링크가 포함됩니다.
+
+Choose **Math & code** to read **Inside the paper**. Numbered equations use adapted notation. Formulas derived from prose or pseudocode cite the relevant section or algorithm. Select a paper image to enlarge it or follow a link to the cited PDF page. The worked example below uses the lab’s illustrative inputs.
+
 ## 패턴과 구현 비교
 
 - 첫 화면인 **한눈에 보기**에서 분류별 보기, 오래된 순, 최신순을 선택합니다. 대표 논문의 arXiv 공개 연월과 같은 달의 등록 순서를 기준으로 정렬합니다.

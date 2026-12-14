@@ -2016,7 +2016,91 @@ dialog p + p {
 }
 #study {
   scroll-margin-top: calc(var(--header) + 16px);
+}
+.further {
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+}
+#paperTitle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 0;
+}
+#study p {
+  margin-top: 12px;
+}
+#study a,
+#paperZoom a {
+  display: inline-flex;
+  gap: 4px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 560;
+}
+#study a:hover,
+#paperZoom a:hover {
+  text-decoration: underline;
+}
+.paper-art {
+  display: grid;
+  align-items: center;
+  background: var(--chart);
+}
+.paper-art figure {
+  min-width: 0;
+  margin: 0;
+}
+.paper-art small {
+  margin-top: 5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.paper-art figcaption {
+  margin-top: 12px;
+}
+#paperFigure {
+  position: relative;
+  width: 100%;
+  cursor: zoom-in;
+}
+#paperFigure img,
+#paperZoom img {
+  display: block;
+  width: 100%;
+  max-height: 340px;
+  padding: 14px;
+  object-fit: contain;
+  background: white;
+  border-radius: 10px;
+}
+#paperFigure span {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--accent);
+}
+#paperFigure:hover img {
+  outline: 2px solid var(--accent);
+}
+#paperZoom {
+  width: min(1180px, 96vw);
+  max-width: 96vw;
+  padding: clamp(14px, 3vw, 26px);
+}
+#paperZoom h2 {
+  margin-right: 40px;
+}
+.zoom-canvas {
+  max-height: 72dvh;
+  overflow: auto;
+  margin: 16px 0;
+}
+#paperZoom img {
+  max-height: 72dvh;
 }
 .equation {
   background: var(--tint);
@@ -2029,7 +2113,8 @@ dialog p + p {
   font: 18px/1.75 'STIX Two Math', 'Times New Roman', serif;
   letter-spacing: 0;
 }
-.equation sub {
+.equation sub,
+.equation sup {
   font-size: 74%;
   line-height: 0;
 }
@@ -2319,8 +2404,12 @@ dialog p + p {
   }
 }
 @media (max-width: 760px) {
-  #study {
+  .further {
     grid-template-columns: minmax(0, 1fr);
+  }
+  #paperZoom img {
+    min-width: min(650px, 170vw);
+    max-height: none;
   }
 }
 @media (max-width: 650px) {
