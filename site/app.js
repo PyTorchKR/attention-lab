@@ -1,6 +1,7 @@
 import { groups, methods, sources } from './catalog.js'
 import { notes } from './notes.js'
 import { pythonExample } from './examples.js'
+import { architecture } from './architecture.js'
 import { calculate, samples, initialQuery, multi, vec, kvCount } from './math.js'
 import { icon } from './icons.js'
 import { steps, walkthrough, matrix, explanation, mini, pairValue, galleryCard } from './visual.js'
@@ -260,21 +261,40 @@ const searchFilters = () =>
 
 function gallery() {
   main.innerHTML = `<div class="heading"><div><h1>어텐션 한눈에 보기</h1>
-    <p>행은 질문, 열은 참조할 위치입니다. 같은 예문에서 첫 번째 헤드 또는 층을 비교하세요.</p></div></div>
+    <p id="galleryIntro">화살표를 따라 입력부터 출력까지 비교하세요. 주황색은 기법마다 달라지는 핵심 연산입니다.</p></div></div>
     <div class="filters">${searchFilters()}${samplePicker()}</div>
     <div class="gallery-key"><strong id="total" aria-live="polite"></strong>
-      <span><i></i>양수</span><span><i></i>음수</span><span class="mask-key"><b>-</b>참조 안 함</span>
-      <span>진하기는 기법별 최댓값 기준</span>
-      <label><input type="checkbox" id="patterns">패턴만 보기</label>
+      <span class="structure-key"><i class="input"></i>입력·질문 <i class="memory"></i>키·값·기억 <i class="key-op"></i>핵심 연산 <i class="output"></i>출력</span>
+      <span class="matrix-key"><i class="positive"></i>양수 <i class="negative"></i>음수 · 진하기는 기법별 최댓값 기준</span>
+      <span class="mask-key"><b>-</b>참조 안 함</span>
+      <label><input type="checkbox" id="patterns">행렬만 보기</label>
     </div>
-    <div id="gallery"></div>
-    <p class="footnote">참조 수는 예제에서 값이 전달될 수 있는 위치 쌍을 센 것입니다. 압축과 기억을 거친 경로도 포함하므로 실제 연산량과 다릅니다. 같은 색의 질문 헤드는 KV를 공유합니다.</p>`
+    <div id="galleryList"></div>
+    <dialog id="diagramZoom" aria-labelledby="zoomTitle"></dialog>
+    <p class="footnote">구조도는 핵심 경로를 단순화한 예시입니다. 계산 화면에서는 한 번에 한 헤드 또는 층을 봅니다. 행렬과 참조 수는 첫 번째 헤드 또는 층 기준이며, 압축과 기억을 거친 경로도 포함하므로 실제 연산량과 다릅니다.</p>`
+  const intro = $('#galleryIntro')
+  const description = intro.textContent
+  $('#patterns').onchange = (e) => {
+    intro.textContent = e.target.checked
+      ? '행은 질문, 열은 참조할 위치입니다. 같은 예문에서 첫 번째 헤드 또는 층을 비교하세요.'
+      : description
+  }
   filterGallery()
+}
+function enlargeDiagram(id) {
+  const m = byId(id)
+  const dialog = $('#diagramZoom')
+  dialog.innerHTML = `<form method="dialog"><button aria-label="닫기" class="icon">${icon('close')}</button></form>
+    <h2 id="zoomTitle">${m.title}</h2>
+    ${architecture(m, calculate(id, sample), 'zoom')}
+    <p>${m.detail}</p>
+    <a class="outline" href="#${id}">계산 살펴보기 ${icon('arrow', 16)}</a>`
+  dialog.showModal()
 }
 function filterGallery() {
   const data = filtered()
   $('#total').textContent = data.length + '개 기법'
-  $('#gallery').innerHTML =
+  $('#galleryList').innerHTML =
     groups
       .map((g, i) => {
         const members = data.filter((m) => m.group === i)
@@ -429,6 +449,10 @@ main.addEventListener('click', (e) => {
   const b = e.target.closest('button')
   if (!b) return
   const d = b.dataset
+  if (page === 'gallery') {
+    if (d.diagram) enlargeDiagram(d.diagram)
+    return
+  }
   if (page === 'library') {
     if (b.id === 'download') download()
     return
@@ -507,7 +531,7 @@ main.addEventListener('change', (e) => {
   }
 })
 document.addEventListener('keydown', (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey || $('#guide').open) return
+  if (e.metaKey || e.ctrlKey || e.altKey || $('dialog[open]')) return
   if (e.key === 'Escape') {
     if (document.body.classList.contains('expanded')) toggleExpand()
     document.body.classList.remove('drawer')

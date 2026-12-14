@@ -1,5 +1,6 @@
 import { fmt, vec, recurrent, kvCount } from './math.js'
 import { icon } from './icons.js'
+import { architecture } from './architecture.js'
 
 export const steps = ['전체 흐름', 'Q · K · V', '점수 계산', '가중치', '출력']
 const list = [0, 1, 2, 3, 4, 5]
@@ -185,23 +186,17 @@ export function galleryCard(method, model) {
       ),
     )
     .join('')
-  const heads = kvCount[id]
-  const sharing = heads
-    ? `<span class="shared-kv">Q ${list
-        .slice(0, 4)
-        .map((h) => `<b style="--color:var(--c${Math.floor((h * heads) / 4)})">${h + 1}</b>`)
-        .join('')}
-        → KV ${heads}벌</span>`
-    : ''
-  return `<a class="gallery-card" href="#${id}">
-    <div class="card-title">${method.title} <small>${method.year}</small></div>
-    <div class="card-content">
+  return `<div class="gallery-tile">
+    <a class="gallery-card" href="#${id}">
+      <div class="card-title">${method.title} <small>${method.year}</small></div>
+      ${architecture(method, model)}
       <div class="thumbnail" aria-hidden="true">${grid}</div>
-      <div>${sharing}<p>${method.summary}</p></div>
-    </div>
-    <div class="card-bottom">${id === 'attnres' ? '층' : '토큰'} 참조 ${count} / 36
-      <span>살펴보기 ${icon('arrow', 14)}</span></div>
-  </a>`
+      <p>${method.summary}</p>
+      <div class="card-bottom">${id === 'attnres' ? '층' : '토큰'} 참조 ${count} / 36
+        <span>계산 살펴보기 ${icon('arrow', 14)}</span></div>
+    </a>
+    <button class="icon" data-diagram="${id}" aria-label="${method.title} 구조도 확대" title="구조도 확대">${icon('expand', 16)}</button>
+  </div>`
 }
 
 // Four linked views of the same selected row. Keep a stable token order so

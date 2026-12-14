@@ -48,6 +48,60 @@ test('every method has an equation, a paper note, runnable code and an accurate 
     assert.equal(card.match(/class="blocked"/g)?.length ?? 0, 36 - visible)
   }
 })
+test('gallery shows a distinct, accessible computation diagram for every method', () => {
+  const diagrams = new Set()
+  for (const m of methods) {
+    const card = galleryCard(m, calculate(m.id))
+    const svg = card.match(/<svg class="architecture"[^>]*>.*?<\/svg>/s)?.[0]
+    assert.ok(svg, m.id)
+    assert.ok(svg.includes(`aria-labelledby="${m.id}-title ${m.id}-desc"`))
+    assert.ok(svg.includes(`<title id="${m.id}-title">${m.title}`))
+    assert.match(svg, /marker-end=/)
+    assert.doesNotMatch(svg, /NaN|undefined|Infinity/)
+    const operations = [...svg.matchAll(/<text [^>]*>(.*?)<\/text>/g)].map((match) => match[1])
+    assert.ok(operations.length >= 4, m.id)
+    assert.ok(!diagrams.has(operations.join('|')), m.id)
+    diagrams.add(operations.join('|'))
+  }
+})
+test('identical weights can come from different KV layouts or execution schedules', () => {
+  const card = (id) =>
+    galleryCard(
+      methods.find((m) => m.id === id),
+      calculate(id),
+    )
+  for (const [id, count] of [
+    ['mha', 4],
+    ['gqa', 2],
+    ['mqa', 1],
+  ]) {
+    assert.equal(card(id).match(/>KV [1-4]</g)?.length, count)
+  }
+  assert.match(card('flash'), /타일/)
+  assert.match(card('paged'), /페이지 7/)
+  assert.match(card('ring'), /장치 C/)
+})
+test('diagram slots follow the selected sample and query, including masked positions', () => {
+  for (const [id, query] of [
+    ['causal', 3],
+    ['global', 4],
+    ['bigbird', 5],
+    ['dsa', 6],
+    ['moba', 6],
+    ['snapkv', 6],
+  ]) {
+    for (const sample of samples.keys()) {
+      const model = calculate(id, sample)
+      const card = galleryCard(
+        methods.find((m) => m.id === id),
+        model,
+      )
+      const slots = [...card.matchAll(/<text [^>]*>([1-6-])<\/text>/g)].slice(-6).map((m) => m[1])
+      const expected = model.rows[query - 1].visible.map((visible, i) => (visible ? String(i + 1) : '-'))
+      assert.deepEqual(slots, expected, `${id}/${sample}`)
+    }
+  }
+})
 test('NumPy examples reproduce every output in the visualization', (t) => {
   const cases = []
   for (const { id } of methods)

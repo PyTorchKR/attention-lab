@@ -16,7 +16,8 @@
 
 ## 패턴과 구현 비교
 
-- **한눈에 보기**에서 예문과 분류를 고르고 **패턴만 보기**를 켜면 6×6 행렬을 모아서 볼 수 있습니다. [Sebastian Raschka의 LLM Architecture Gallery](https://sebastianraschka.com/llm-architecture-gallery/#architecture-gallery)를 참고해 구성했습니다.
+- **한눈에 보기**에서는 [Sebastian Raschka의 LLM Architecture Gallery](https://sebastianraschka.com/llm-architecture-gallery/#architecture-gallery)를 참고해 80개 기법의 [구조도](site/architecture.js)를 나란히 배치했습니다. MHA·GQA·MQA의 KV 공유 방식이나 FlashAttention·PagedAttention·Ring Attention의 데이터 이동 경로를 화살표로 비교할 수 있습니다.
+- 카드 오른쪽 위의 확대 버튼으로 구조도와 설명을 함께 보거나, 카드를 눌러 단계별 계산을 엽니다. 예문을 바꾸면 희소 선택 예시에서 참조하는 위치도 다시 계산합니다. **행렬만 보기**를 켜면 6×6 행렬을 모아서 볼 수 있습니다.
 - **참조 수**는 선택한 예문의 첫 헤드 또는 층에서 원래 값이 출력에 전달될 수 있는 위치 쌍을 셉니다. 압축된 요약이나 기억을 통한 경로도 포함합니다. 실제 연산량이나 메모리 사용량은 이 수만으로 판단할 수 없습니다. 참조한 계수가 0이거나 반올림해 0이 되면 숫자로 표시합니다.
 - 각 기법의 **수식·코드**에서 [핵심 수식과 대표 자료의 보고 결과](site/notes.js)를 확인할 수 있습니다. 속도와 품질은 해당 논문의 실험 조건에서 얻은 결과입니다. 여러 기법이 함께 들어간 모델·시스템의 결과는 그 범위를 밝혔습니다.
 - **전체 코드 복사**를 누르면 현재 예문과 질문, 헤드 또는 층에 맞는 [Python 예제](site/examples.js)에 입력과 공통 함수까지 포함됩니다. NumPy가 있는 환경에서 실행해 마지막 출력 두 성분을 화면의 반올림 값과 비교할 수 있습니다. 코드의 위치와 헤드 번호는 0부터 셉니다.
