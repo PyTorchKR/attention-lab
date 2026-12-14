@@ -1,5 +1,6 @@
 import { language, resolveLanguage, setLanguage, t } from './language.js'
 import { englishCatalog } from './english.js'
+import { initialTrial, lessonPage, lessonView, topics, topicsFor } from './learn.js'
 import { groups as koGroups, methods as koMethods, sources } from './catalog.js'
 import { notes as koNotes } from './notes.js'
 import { pythonExample } from './examples.js'
@@ -53,6 +54,7 @@ const searchIndex = new Map(
       en.category,
       en.summary,
       ...en.examples.map((e) => e.name),
+      ...topicsFor(m.id).flatMap((topic) => [...topic.name, ...topic.question]),
       ...sources[m.source],
       ...m.examples.flatMap((e) => [e.name, ...sources[e.ref || m.source]]),
     ].join('')
@@ -61,7 +63,7 @@ const searchIndex = new Map(
 )
 const matches = (m, s) => searchIndex.get(m.id).includes(normalize(s))
 let method = methods[0],
-  page = 'lab',
+  page,
   sample = 0,
   head = 0,
   stage = 0,
@@ -75,6 +77,7 @@ let projection = 'Q',
   playingCells = false
 const currentCell = () => cellIndex(projection, query, focus, column)
 let pair = ['self', 'causal']
+let topic, trial
 let layer = null,
   pinned = null
 const option = (v, name, selected) =>
@@ -187,8 +190,12 @@ function player(labels) {
   </div>`
 }
 function openLab() {
+  const lessons = topicsFor(method.id)
   main.innerHTML = `<div class="heading"><div><div class="title"><h1>${method.title}</h1><span class="year">${method.year}</span></div>
-    <p>${method.summary}</p></div><div class="study-links">
+    <p>${method.summary}</p>
+    ${lessons.length ? `<div class="lesson-links">${icon('bulb', 16)} ${t('질문 실험', 'Questions')}
+      ${lessons.map((item) => `<a href="#learn/${item.id}">${t(...item.name)}</a>`).join('')}</div>` : ''}
+    </div><div class="study-links">
       <button id="toStudy" class="outline">${t('수식·코드', 'Math & code')} ${icon('down', 15)}</button>
       ${link(method.source, icon('doc', 17) + t('논문 보기', 'Read paper'), 'outline')}</div></div>
     <section id="board" aria-label="${t('어텐션 시각화', 'Attention visualization')}">
@@ -274,7 +281,13 @@ function update() {
     stage === 1
       ? [t('쿼리 Q', 'Query Q'), t('키 K', 'Key K'), t('값 V', 'Value V')]
       : stage === 4
-        ? [t('값 V', 'Value V'), t('기여 벡터', 'Contribution'), t('최종 출력', 'Final output')]
+        ? [
+            t('값 V', 'Value V'),
+            t('기여 벡터', 'Contribution'),
+            ['mha', 'gqa', 'mqa'].includes(method.id)
+              ? t(`헤드 ${head + 1} 출력`, `Head ${head + 1} output`)
+              : t('최종 출력', 'Final output'),
+          ]
         : [
             t('유사도 점수', 'Similarity score'),
             model.coefficient ? t('기여 계수', 'Coefficient') : t('가중치', 'Weight'),
@@ -544,6 +557,7 @@ function download() {
       t('사례', 'Example'),
       t('구분', 'Type'),
       t('근거', 'Evidence'),
+      t('관련 실험 질문', 'Related questions'),
     ],
   ]
   for (const m of filtered()) {
@@ -568,6 +582,7 @@ function download() {
         e.name,
         e.study ? t('연구', 'Study') : t('모델·시스템', 'Model or system'),
         paperUrl(e.ref || m.source),
+        topicsFor(m.id).map((item) => t(...item.question)).join(' | '),
       ])
   }
   const csv = rows.map((r) => r.map((v) => '"' + v.replaceAll('"', '""') + '"').join(',')).join('\r\n')
@@ -583,10 +598,21 @@ function route() {
   document.body.classList.remove('drawer', 'expanded')
   const [id, left, right] = (location.hash.slice(1) || 'gallery').split('/')
   pinned = null
-  page = ['compare', 'library', 'gallery'].includes(id) ? id : 'lab'
+  const previous = page
+  page = ['compare', 'library', 'gallery', 'learn'].includes(id) ? id : 'lab'
+  if (page === 'learn') {
+    topic = topics.find((item) => item.id === left) ?? topics[0]
+    trial = initialTrial(topic, previous === 'lab' ? method.id : null, query, focus)
+  }
   if (page === 'lab') {
     method = byId(id)
     resetSelection()
+    if (previous === 'learn' && topic.methods.includes(id)) {
+      query = trial.i
+      if (topic.id === 'qkv' || topic.id === 'scale') focus = trial.key
+      if (topic.id === 'cache' && id === 'gqa') head = 1
+      if (topic.id === 'combine' && multi(id)) head = 3
+    }
     $('#labNav').href = '#' + method.id
     if (!matches(method, $('#search').value)) $('#search').value = ''
     filterNav()
@@ -612,6 +638,11 @@ function renderPage({ term = '', category = -1, order = page === 'gallery' ? 'gr
   }
   document.title = (page === 'lab' ? method.title : $('#' + page + 'Nav').textContent) + ' · Attention Lab'
   if (page === 'lab') openLab()
+  if (page === 'learn') {
+    main.innerHTML = lessonPage(topic, samplePicker())
+    document.title = t(...topic.question) + ' · Attention Lab'
+    $('#lesson').innerHTML = lessonView(topic, sample, trial)
+  }
   if (page === 'compare') compare()
   if (page === 'gallery' || page === 'library') {
     if (page === 'gallery') gallery(patterns)
@@ -721,6 +752,12 @@ main.addEventListener('click', (e) => {
   const b = e.target.closest('button')
   if (!b) return
   const d = b.dataset
+  if (page === 'learn') {
+    trial[d.trial] = +b.value
+    $('#lesson').innerHTML = lessonView(topic, sample, trial)
+    $('#lesson [data-trial="' + d.trial + '"][aria-pressed="true"]').focus({ preventScroll: true })
+    return
+  }
   if (page === 'gallery') {
     if (d.diagram) enlargeDiagram(d.diagram)
     if (d.pin || b.id === 'unpin') {
@@ -804,6 +841,10 @@ main.addEventListener('change', (e) => {
   const { id, value } = e.target
   if (id === 'term' || id === 'patterns') return
   if (id === 'sample') sample = +value
+  if (page === 'learn') {
+    $('#lesson').innerHTML = lessonView(topic, sample, trial)
+    return
+  }
   if (page === 'gallery') return filterGallery()
   if (page === 'library') return filterLibrary()
   if (page === 'compare' && id.startsWith('pick')) {

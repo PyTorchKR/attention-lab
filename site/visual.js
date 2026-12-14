@@ -130,8 +130,8 @@ export function explanation(method, model, query, stage, focus) {
   const lead =
     method.id === 'self'
       ? t(
-          `‘${token}’이 문장 안의 어느 단어를 얼마나 참고하는지 살펴봅니다. 선이 굵을수록 더 많은 정보를 가져옵니다.`,
-          `See which words “${token}” attends to. Thicker lines indicate a stronger influence.`,
+          `‘${token}’이 어떤 단어를 참고하는지 살펴봅니다. 굵은 선일수록 가중치가 큽니다. 출력에 더해지는 벡터는 가중치와 V를 곱한 결과입니다.`,
+          `See which words “${token}” attends to. Thicker lines mean larger weights. Each term in the output is the weight times the value vector.`,
         )
       : method.detail
   const linear = recurrent(method.id)

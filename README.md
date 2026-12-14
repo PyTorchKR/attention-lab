@@ -19,6 +19,32 @@ Attention Lab follows your browser’s first supported language (Korean or Engli
 
 방향키로 단계를 이동하고 스페이스로 재생을 조절합니다. `/` 키로 검색을 시작할 수 있습니다. 논문·모델 화면에서 CSV를 저장하면 현재 필터에 맞는 기법과 적용 사례, 근거 URL을 함께 받을 수 있습니다.
 
+## 질문 실험
+
+상단 **질문 실험**에서 예문과 질문 위치를 고릅니다. 아래 숫자는 첫 예문 `The cat sat on the mat`을 기준으로 [실험 코드](site/experiments.js)와 [기존 계산](site/math.js)으로 구했습니다. 화면에는 반올림한 값이 표시됩니다.
+
+| 실험 | 직접 확인할 내용 |
+| --- | --- |
+| [Q · K · V](https://9bow.github.io/attention-visualizer/#learn/qkv) | `sat` 행과 `cat` 열을 고릅니다. `cat`의 V만 0으로 바꾸면 가중치 약 0.426은 유지되고 출력은 [0.52, 0.84]에서 [0.38, 0.27]로 바뀝니다. Q나 K의 첫 성분을 바꾼 행과 비교하세요. |
+| [점수와 확률](https://9bow.github.io/attention-visualizer/#learn/scale) | 같은 칸의 확률이 내적 그대로일 때 약 0.533, √2로 나누면 약 0.426입니다. 행 최댓값을 빼고 계산한 분모와 분산 가정을 확인합니다. |
+| [마스크](https://9bow.github.io/attention-visualizer/#learn/mask) | 세 번째 질문에서 패딩 없이 미래를 먼저 가리면 확률 합은 1입니다. 전체를 정규화한 뒤 미래만 0으로 바꾸면 약 0.6815입니다. 왼쪽 두 칸을 PAD로 바꾸고 첫 질문을 선택하면 허용되는 키가 없습니다. |
+| [교차 어텐션](https://9bow.github.io/attention-visualizer/#learn/cross) | 번역문의 세 번째 위치까지 선택하면 가중치 행렬은 3×6, 헤드 출력은 3×2입니다. 번역문을 늘려도 원문의 키와 값은 여섯 개씩입니다. |
+| [헤드 결합](https://9bow.github.io/attention-visualizer/#learn/heads) | MHA·GQA·MQA의 KV 공유 방식과 네 헤드의 출력을 나란히 봅니다. 2차원 벡터 네 개를 이어 붙인 뒤 8×4 행렬의 한 열과 내적하는 과정을 확인합니다. |
+| [KV 캐시](https://9bow.github.io/attention-visualizer/#learn/cache) | 여섯 번째 위치에서 원소당 2바이트라면 예제 한 층의 MHA·GQA·MQA가 각각 192·96·48바이트의 KV를 보관합니다. 32층 가상 모델은 별도 가정으로 계산합니다. |
+| [계산 비용](https://9bow.github.io/attention-visualizer/#learn/cost) | 같은 인과 조건에서 직접 계산과 타일 계산을 대조합니다. 질문을 세 번째에서 네 번째로 옮겨 최근 세 칸만 보는 윈도우가 처음으로 키 하나를 제외하는 순간을 찾습니다. |
+| [음수 계수](https://9bow.github.io/attention-visualizer/#learn/signs) | 여섯 번째 질문에서 소프트맥스·선형·차분·Gated DeltaNet의 계수와 행 합을 비교합니다. 차분 예제의 합은 1 − 0.8 = 0.2입니다. |
+| [구조 조합](https://9bow.github.io/attention-visualizer/#learn/combine) | 질문 헤드 4에서 KV 공유, RoPE, 인과 윈도우를 바꿉니다. 매번 같은 조합을 직접 계산한 값과 타일로 나누어 계산한 값의 최대 절대 오차를 봅니다. |
+
+기법 화면에서도 관련 질문을 열 수 있습니다. 실험 제목을 두 언어로 검색하면 관련 기법이 표시되고, 논문·모델 CSV에는 선택한 언어로 질문이 들어갑니다. 실험의 조건은 개별 기법의 원래 계산이나 Python 예제에 덮어쓰지 않습니다.
+
+In **Questions**, select a sentence and a query. Compare one change at a time, then follow the links to the worked example and the paper. The head experiment adds an illustrative output projection. The cache table counts KV data only. The composition experiment checks the same masked operation with and without tiling.
+
+### 참고한 도구와 공개 질문
+
+- [Transformer Explainer](https://poloclub.github.io/transformer-explainer/)에서 한 계산을 단계별로 따라가는 방식, [BertViz](https://github.com/jessevig/bertviz)의 같은 층 여러 헤드 보기, [Inference Lab](https://jorgeutd.github.io/inference/)의 KV 용량 비교를 참고했습니다. 여기서는 학습용 벡터를 고정해 바뀐 조건과 결과를 함께 표시합니다.
+- 질문은 [Q·K·V의 역할](https://stats.stackexchange.com/questions/421935/what-exactly-are-keys-queries-and-values-in-attention-mechanisms), [제곱근을 쓰는 이유](https://ai.stackexchange.com/questions/41861/why-use-a-square-root-in-the-scaled-dot-product), [패딩 마스크의 행과 열](https://discuss.pytorch.org/t/padding-mask-in-attention/189069), [헤드별 투영](https://stackoverflow.com/questions/65340088/multi-head-attention-correct-implementation-of-linear-transformations-of-q-k), [과거 Q를 저장하지 않는 이유](https://discuss.huggingface.co/t/past-key-values-why-not-past-key-values-queries/31941/1) 등 공개 토론에서 골랐습니다. 질문 빈도를 집계한 순위는 아닙니다.
+- 수식과 적용 범위는 각 실험 하단의 원문을 기준으로 정리했습니다. 특히 [Transformer §3.2와 각주 4](https://arxiv.org/pdf/1706.03762v7#page=4), [가중치와 값 벡터를 함께 분석한 연구](https://aclanthology.org/2020.emnlp-main.574/), [한 단계씩 처리하는 MQA](https://arxiv.org/pdf/1911.02150v1#page=6), [GQA의 그룹 정의](https://arxiv.org/pdf/2305.13245v3#page=2), [FlashAttention 알고리즘 1](https://arxiv.org/pdf/2205.14135v2#page=5)을 참고하세요.
+
 ## 입력에서 Q·K·V까지
 
 [Self-Attention](https://9bow.github.io/attention-visualizer/#self)에서 **연결도 → 행렬 → X → QKV** 순으로 내려가며 같은 입력을 살펴봅니다. 행렬에서 `sat` 행과 `cat` 열이 만나는 칸을 선택하면 연결도에서 두 단어가 강조되고, 아래에 `sat`의 Q와 `cat`의 K·V가 표시됩니다. 반대로 Q의 행을 바꾸면 행렬의 질문 행이, K나 V의 행을 바꾸면 참조 열이 바뀝니다.
@@ -62,7 +88,7 @@ Choose **Math & code** to read **Inside the paper**. Numbered equations use adap
 
 [예제 계산](site/math.js)은 여섯 단어를 각각 하나의 토큰으로 보고 직접 지정한 4차원 입력에서 시작합니다. 기본 예제의 입력이 `[a,b,c,d]`이면 `Q=[a,b]`, `K=[c,d]`, `V=[0.7a−0.3d, 0.4b+0.6c]`입니다. 표시는 반올림하며 내부 연산은 반올림 전 값을 씁니다.
 
-- 헤드는 한 번에 하나만 봅니다. MHA, MQA, GQA 비교에는 같은 인과 마스크와 네 질문 헤드를 사용합니다. 마지막 출력 투영은 생략합니다.
+- 개별 시각화와 기법 비교는 한 번에 한 헤드의 가중합까지 봅니다. MHA, MQA, GQA 비교에는 같은 인과 마스크와 네 질문 헤드를 사용합니다. 질문 실험의 **헤드 결합**에서는 네 출력을 모두 계산하고 예제용 출력 투영까지 적용합니다.
 - 학습된 라우터, 압축, 위치 회전, 양자화와 게이트에는 작은 예시 규칙을 씁니다. 각 단계의 계산 안내를 함께 읽으세요. 선형 방식은 가중치를 설명하기 위해 원래 값마다 기여도를 펼쳐 계산합니다.
 - 타일 누적은 실제 온라인 소프트맥스를 계산합니다. 메모리 페이지, 장치 간 전송, 비동기 실행은 개념도입니다. 모델 추론 결과나 하드웨어 벤치마크를 제공하지 않습니다.
 

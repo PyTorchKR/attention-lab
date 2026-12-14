@@ -31,17 +31,17 @@ const X = [
     [1.25, 0.5, 1, 0.65],
   ],
 ]
-const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0)
+export const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0)
 const scale = (x, n) => x.map((v) => n * v)
 const unit = (x) => scale(x, 1 / Math.hypot(...x))
 const plus = (x, y) => x.map((v, i) => v + y[i])
 const sigmoid = (x) => 1 / (1 + Math.exp(-x))
-const rotate = ([a, b], theta) => [
+export const rotate = ([a, b], theta) => [
   a * Math.cos(theta) - b * Math.sin(theta),
   a * Math.sin(theta) + b * Math.cos(theta),
 ]
 const sum = (a) => a.reduce((s, x) => s + x, 0)
-const mix = (weights, vecs) =>
+export const mix = (weights, vecs) =>
   vecs[0].map((_, d) =>
     dot(
       weights,

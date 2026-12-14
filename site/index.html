@@ -18,6 +18,7 @@
       <a href="#gallery" class="brand"><img src="logo.svg" width="36" height="36" alt="" />Attention Lab</a>
       <nav aria-label="주 메뉴" data-en-label="Main menu">
         <a id="galleryNav" href="#gallery" data-icon="grid" data-en="Gallery">한눈에 보기</a>
+        <a id="learnNav" href="#learn" data-icon="bulb" data-en="Questions">질문 실험</a>
         <a id="labNav" href="#self" data-icon="network" data-en="Lab">시각화</a>
         <a id="compareNav" href="#compare" data-icon="compare" data-en="Compare">기법 비교</a>
         <a id="libraryNav" href="#library" data-icon="book" data-en="Papers">논문·모델</a>
@@ -60,9 +61,12 @@
       <form method="dialog"><button aria-label="닫기" data-en-label="Close" class="icon" data-icon="close"></button></form>
       <h2 id="guideTitle" data-en="Guide">사용 가이드</h2>
       <h3 data-en="Start with one word">한 단어에서 시작하세요</h3>
-      <p data-en="Pick a word in the top row to see which tokens it reads below. Thicker lines show more influence. Numbers and colors correspond to the bottom row.">
-        위쪽에서 단어를 선택하면 아래쪽에 그 단어가 참고한 정보가 표시됩니다. 선이 굵을수록 영향이 큽니다.
-        숫자와 색은 아래 토큰과 연결됩니다.
+      <p data-en="In Questions, choose a topic and a query. Try zeroing one value, changing a mask or switching between head layouts. The experiments use the same illustrative inputs as the lab.">
+        질문 실험에서 주제와 질문 위치를 고르세요. 시각화와 같은 예제 입력으로 V를 0으로 바꾸거나 마스크와 헤드 공유 방식을 바꾼 결과를 비교할 수 있습니다.
+      </p>
+      <p data-en="In the lab, select a word in the top row to see which tokens it reads. Thicker lines mean a larger absolute coefficient within the selected row. Check the value vectors as well to understand their contributions.">
+        시각화 위쪽에서 단어를 고르면 그 단어가 참고한 위치가 표시됩니다. 같은 질문에서 굵은 선일수록 계수의 절댓값이 큽니다.
+        실제 기여 벡터는 값 V까지 함께 확인하세요.
       </p>
       <h3 data-en="From query to output">질문부터 출력까지</h3>
       <p data-en="The query (Q) specifies what to look for. Each key (K) provides a match and each value (V) supplies information. Press Play or use the arrow keys to step through the calculation. Select a matrix cell to inspect a token pair.">
