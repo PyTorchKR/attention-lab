@@ -1,8 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { methods } from '../site/catalog.js'
-import { calculate, fmt, multi, round, samples } from '../site/math.js'
-import { cellAddress, cellCount, products, projectionView } from '../site/projection.js'
+import { calculate, fmt, multi, round, samples, vec } from '../site/math.js'
+import { cellAddress, cellCount, cellIndex, products, projectionView } from '../site/projection.js'
+import { matrix, walkthrough } from '../site/visual.js'
 import { setLanguage } from '../site/language.js'
 
 const close = (x, y) => assert.ok(Math.abs(x - y) < 1e-12, `${x} ≠ ${y}`)
@@ -28,6 +29,34 @@ test('the cell player visits every Q, K and V component once, in row order', () 
   assert.equal(cellCount, index)
   assert.equal(fmt(model.values[2][0]), '0.80')
   assert.equal(fmt(-model.values[2][0]), '-0.80')
+})
+
+test('a matrix pair selects the query row for Q and the key row for both K and V', () => {
+  for (const id of ['cross', 'causal', 'rope']) {
+    const model = calculate(id)
+    const query = 1, key = 4
+    const graph = walkthrough(model, query, 0, key, 0)
+    assert.match(graph, /data-query="1"[^>]+aria-pressed="true"/)
+    assert.match(graph, /data-key="4" aria-pressed="true"/)
+    const grid = matrix(model, query, 0, key)
+    assert.match(grid, /aria-pressed="true" data-pair="1,4"/)
+    assert.equal(grid.match(/aria-pressed="true" data-pair/g).length, 1)
+    for (const [name, row] of [['Q', query], ['K', key], ['V', key]]) {
+      for (const col of [0, 1]) {
+        const index = cellIndex(name, query, key, col)
+        assert.deepEqual(cellAddress(index), { name, row, col })
+        const html = projectionView(model, index, null, query, key, false)
+        assert.ok(html.includes(`data-cell="${index}" aria-pressed="true"`))
+        for (const [token, vector] of [
+          [model.targets[query], model.queries[query]],
+          [model.labels[key], model.keys[key]],
+          [model.labels[key], model.values[key]],
+        ]) assert.ok(html.includes(`<b>${token}</b><span>${vec(vector)}</span>`))
+        const input = id === 'cross' && name !== 'Q' ? 'Y' : 'X'
+        assert.ok(html.includes(`${input}[${row}, :] · W<sub>${name}</sub>[:, ${col}]`))
+      }
+    }
+  }
 })
 
 test('all projections use the displayed operands, including cross inputs and shared heads', () => {

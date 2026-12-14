@@ -69,10 +69,14 @@
         Q(Query)는 찾고 싶은 정보, K(Key)는 비교할 단서, V(Value)는 가져올 내용입니다. 재생 버튼이나 방향키로
         단계를 옮기고, 행렬에서 칸을 눌러 특정 두 토큰의 계산을 확인하세요.
       </p>
-      <p data-en="Choose X → QKV to follow the selected token. Each result cell combines one input row with one column of W. Select a weight for a one-step training example. Use First cell, then Play cells to visit all 36 results. The arrow keys move between cells while this panel has focus. Choose Graph to see the vectors or head connections.">
-        X → QKV에서 선택한 토큰의 입력 행과 W의 한 열이 결과 한 칸을 만드는 과정을 살펴보세요.
+      <p data-en="Graph, Matrix and X → QKV share your selection. Pick a matrix cell to see Q for its row and K and V for its column. Choosing another Q in X → QKV changes the query in all three views. Choosing K or V changes the key.">
+        연결도, 행렬, X → QKV는 선택한 위치를 공유합니다. 행렬에서 칸을 고르면 해당 행의 Q와 열의 K·V가
+        아래에 표시됩니다. X → QKV에서 다른 행을 고르면 세 화면의 질문(Q) 또는 참조 위치(K·V)가 함께 바뀝니다.
+      </p>
+      <p data-en="In X → QKV, follow the matching colors to multiply one input row by a column of W. Select a weight for a one-step training example. Use First cell, then Play cells to visit all 36 results. The arrow keys move between cells while this section has focus.">
+        X → QKV에서 같은 색으로 표시한 입력 행과 W의 열을 따라가며 곱과 누적합을 확인하세요.
         가중치를 누르면 한 번의 학습 예시도 볼 수 있습니다. 첫 칸으로 돌아가 칸별 재생을 누르면
-        결과 36칸을 차례로 보여 줍니다. 이 안에서는 방향키로 칸을 옮길 수 있습니다. 연결도를 누르면 벡터나 헤드 연결을 볼 수 있습니다.
+        결과 36칸을 차례로 보여 줍니다. 이 안에서는 방향키로 칸을 옮길 수 있습니다.
       </p>
       <p data-en="Hatching and a dash (-) mark positions the query cannot read. A numeric zero means an accessible value has zero weight or rounds to zero. We distribute the contributions of compressed memories over the original tokens.">
         빗금과 - 기호는 선택한 질문이 해당 값을 참조하지 않는다는 뜻입니다. 참조한 결과가 0이거나

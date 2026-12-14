@@ -92,14 +92,14 @@ export function matrix(model, query, stage, focus, compact = false) {
   const body = targets
     .map(
       (word, i) =>
-        `<button class="rowname ${i === query ? 'highlight' : ''}" data-query="${i}">${word}</button>` +
+        `<button class="rowname ${i === query ? 'highlight' : ''}" aria-pressed="${i === query}" data-query="${i}">${word}</button>` +
         labels
           .map((key, j) => {
             const row = rows[i]
             const v = stage === 2 ? row.scores[j] : row.weights[j]
             const text = pairValue(model, row, j, stage === 2)
             const strength = row.visible[j] ? Math.min(1, Math.abs(v) / peak) : 0
-            return `<button class="cell ${row.visible[j] ? '' : 'blocked'} ${i === query && (focus === null || focus === j) ? 'lit' : ''}" style="--intensity:${strength * 75 + 4}%;--ink:${v < 0 ? '#fc7f9e' : '#9574ff'}" aria-label="${word} → ${key} ${row.visible[j] ? text : excluded()}" data-pair="${i},${j}">${text}</button>`
+            return `<button class="cell ${row.visible[j] ? '' : 'blocked'} ${i === query && (focus === null || focus === j) ? 'lit' : ''}" style="--intensity:${strength * 75 + 4}%;--ink:${v < 0 ? '#fc7f9e' : '#9574ff'}" aria-label="${word} → ${key} ${row.visible[j] ? text : excluded()}" aria-pressed="${i === query && j === focus}" data-pair="${i},${j}">${text}</button>`
           })
           .join(''),
     )
@@ -323,7 +323,7 @@ export function walkthrough(model, query, stage, focus, head) {
     j,
     content,
   ) => `<div style="--color:var(--c${j})" class="work-col ${j === focus ? 'focused' : ''} ${row.visible[j] ? '' : 'masked'}">
-    <button class="token" data-key="${j}">${model.labels[j]}</button>${content}</div>`
+    <button class="token" data-key="${j}" aria-pressed="${j === focus}">${model.labels[j]}</button>${content}</div>`
   let title, body, hint
   if (stage === 1) {
     title = `${t('질문 Q = ', 'Query Q = ')}${vec(row.q)}`

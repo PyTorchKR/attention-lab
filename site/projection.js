@@ -5,6 +5,9 @@ import { fmt, round, vec } from './math.js'
 // Three 6 × 2 results, visited in row-major order.
 const names = ['Q', 'K', 'V']
 export const cellCount = names.length * 12
+export function cellIndex(name, query, key, col) {
+  return names.indexOf(name) * 12 + (name === 'Q' ? query : key) * 2 + col
+}
 export function cellAddress(index) {
   return { name: names[Math.floor(index / 12)], row: Math.floor((index % 12) / 2), col: index % 2 }
 }
@@ -91,7 +94,8 @@ function trainingStep({ input, weights, result }, row, col, k, w) {
 export function projectionView(model, index, factor, query, key, playing) {
   const { name, row, col } = cellAddress(index)
   const { input, weights, result } = model.projections[name]
-  const final = { Q: model.queries, K: model.keys, V: model.values }[name]
+  const vectors = { Q: model.queries, K: model.keys, V: model.values }
+  const final = vectors[name]
   const labels = name === 'Q' ? model.targets : model.labels
   const layerQuery = model.id === 'attnres' && name === 'Q'
   const cross = model.source !== model.inputs
@@ -101,9 +105,12 @@ export function projectionView(model, index, factor, query, key, playing) {
   const y = result === final ? name : 'Z'
   const start = index - row * 2 - col
   const title = { Q: t('질문', 'Query'), K: t('키', 'Key'), V: t('값', 'Value') }
-  const tabs = names.map((n, i) =>
-    `<button data-cell="${i * 12 + (n === 'Q' ? query : key) * 2 + col}" aria-pressed="${n === name}">${n} · ${title[n]}</button>`,
-  ).join('')
+  const choices = names.map((n) => {
+    const i = n === 'Q' ? query : key
+    const token = n === 'Q' ? model.targets[i] : model.labels[i]
+    return `<button data-cell="${cellIndex(n, query, key, col)}" aria-pressed="${n === name}">
+      <span>${n} · ${title[n]}</span><b>${token}</b><span>${vec(vectors[n][i])}</span></button>`
+  }).join('')
   const control = (n, symbol, label) =>
     `<button class="icon" data-cell="${n}" title="${label}" aria-label="${label}" ${n < 0 || n >= cellCount ? 'disabled' : ''}>${icon(symbol, 16)}</button>`
   const grid = (symbol, description, values, tokens, role) => {
@@ -130,8 +137,8 @@ export function projectionView(model, index, factor, query, key, playing) {
       <small>${t('누적합', 'Sum')} ${number(sum)}</small></button>`,
   ).join('')
   return `<div class="projection">
-    <div class="projection-bar">
-      <div class="seg">${tabs}</div>
+    <div class="view-header">
+      <h2 class="view-title" id="projectionTitle">${icon('layers')}X → QKV</h2>
       <div class="cell-controls">
         <span>${index + 1} / ${cellCount}</span>
         ${control(0, 'reset', t('첫 칸으로', 'First cell'))}
@@ -140,13 +147,14 @@ export function projectionView(model, index, factor, query, key, playing) {
         ${control(index + 1, 'next', t('다음 칸', 'Next cell'))}
       </div>
     </div>
+    <div class="seg">${choices}</div>
     <div class="multiplication">
       ${grid(x, cross ? (name === 'Q' ? t('디코더', 'Decoder') : t('인코더', 'Encoder')) : layerQuery ? t('위치', 'Position') : t('입력', 'Input'), input, true, 'x')}
       <strong>×</strong>${grid(w, layerQuery ? t('회전', 'Rotation') : t('가중치', 'Weights'), weights, false, 'w')}
       <strong>=</strong>${grid(y, y === 'Z' ? t('투영', 'Projection') : title[name], result, true, 'y')}
     </div>
     <div class="cell-math">
-      <h3 aria-live="polite">${labels[row]} · ${y}[${row}, ${col}] ≈ ${number(result[row][col])}</h3>
+      <h3 aria-live="polite">${labels[row]} · ${y}[${row}, ${col}] = ${x}[${row}, :] · ${w}[:, ${col}] ≈ ${number(result[row][col])}</h3>
       <p>${weightNote(model, name, row, col, factor, w)}</p>
       <div class="terms">${terms}</div>
       ${result === final ? '' : `<p class="transform">${name}[${row}, ${col}] = ${afterProjection(model, name, row, col)} ≈ ${number(final[row][col])}</p>`}

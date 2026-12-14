@@ -15,7 +15,7 @@ import {
   qwenLayers,
 } from './compare.js'
 import { icon } from './icons.js'
-import { cellAddress, cellCount, projectionView } from './projection.js'
+import { cellAddress, cellCount, cellIndex, projectionView } from './projection.js'
 import { steps, walkthrough, matrix, explanation, mini, pairValue, galleryCard } from './visual.js'
 
 const korean = { groups: koGroups, methods: koMethods, notes: koNotes }
@@ -62,12 +62,13 @@ let method = methods[0],
   stage = 0,
   query = 2,
   focus = null,
-  mode = 'graph',
   speed = 1,
   timer
-let cell = null,
+let projection = 'Q',
+  column = 0,
   factor = null,
   playingCells = false
+const currentCell = () => cellIndex(projection, query, focus, column)
 let pair = ['self', 'causal']
 let layer = null,
   pinned = null
@@ -185,31 +186,41 @@ function openLab() {
       ${link(method.source, icon('doc', 17) + t('논문 보기', 'Read paper'), 'outline')}</div></div>
     <section id="board" aria-label="${t('어텐션 시각화', 'Attention visualization')}">
       <div class="toolbar">
-        <div class="seg"><button data-mode="graph">${icon('network', 16)}${t('연결도', 'Graph')}</button><button data-mode="matrix">${icon('grid', 16)}${t('행렬', 'Matrix')}</button>
-          <button data-mode="projection" aria-label="${t('입력에서 Q·K·V 계산', 'Project inputs into Q, K and V')}">X → QKV</button></div>
+        <h2 class="view-title" id="graphTitle">${icon('network')}${t('연결도', 'Graph')}</h2>
         <div class="selectors">
           ${multi(method.id) ? select('head', t('헤드 또는 층 선택', 'Select a head or layer'), [0, 1, 2, 3].map((h) => option(h, (calculate(method.id).layer ? t('층 ', 'Layer ') : t('헤드 ', 'Head ')) + (h + 1), head)).join('')) : ''}
           ${method.id !== 'attnres' ? samplePicker() : ''}
           ${button('expand', t('확대 보기', 'Expand'), 'expand')}
         </div>
       </div>
-      <div id="figure"></div>
+      <section id="figure" aria-labelledby="graphTitle"></section>
       ${player(steps())}
       <div id="details" aria-live="polite"></div>
+      <section class="lab-view" aria-labelledby="matrixTitle">
+        <div class="view-header">
+          <h2 class="view-title" id="matrixTitle">${icon('grid')}${t('행렬', 'Matrix')}</h2>
+          <div id="matrixPair"></div>
+        </div>
+        <div id="matrixView"></div>
+      </section>
+      <section class="lab-view" id="projectionView" aria-labelledby="projectionTitle"></section>
     </section>
     ${study(method)}
     <p class="footnote">${t('학습용 예제 · 모형 벡터로 계산하며 실제 모델의 내부 수치와 다릅니다.', 'This example uses illustrative vectors. The numbers do not come from a trained model.')}</p>`
   update()
 }
-function goToStage(n) {
-  stage = n
-  cell = page === 'lab' && stage === 1 ? query * 2 : null
+function resetSelection() {
+  stage = head = column = 0
+  query = initialQuery(page === 'compare' ? pair[0] : method.id)
+  focus = null
+  projection = 'Q'
   factor = null
 }
 function chooseCell(index, term = null) {
-  cell = index
+  const { name, row, col } = cellAddress(index)
+  projection = name
+  column = col
   factor = term
-  const { name, row } = cellAddress(index)
   if (name === 'Q') query = row
   else focus = row
 }
@@ -230,17 +241,22 @@ function update() {
   $('#expected').textContent =
     `${model.targets[query]} · i = ${query}${multi(method.id) ? ' · h = ' + head : ''} → ${vec(row.output)}`
   $('#copyCode').textContent = t('전체 코드 복사', 'Copy full code')
-  const j = focus ?? (cell !== null ? query : row.weights.map(Math.abs).indexOf(Math.max(...row.weights.map(Math.abs))))
-  const previous = document.activeElement
-  const index = previous.closest('#figure')
-    ? [...$('#figure').querySelectorAll('button')].indexOf(previous)
-    : -1
-  $('#figure').innerHTML = cell !== null
-    ? projectionView(model, cell, factor, query, j, playingCells)
-    : mode === 'graph' ? walkthrough(model, query, stage, focus, head) : matrix(model, query, stage, focus)
-  if (index >= 0) $('#figure').querySelectorAll('button')[index]?.focus({ preventScroll: true })
-  const view = cell !== null ? 'projection' : mode
-  $$('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === view))
+  const j = focus ?? row.weights.map(Math.abs).indexOf(Math.max(...row.weights.map(Math.abs)))
+  const active = document.activeElement
+  const panel = active.closest('#figure, #matrixView, #projectionView')
+  const index = panel ? [...panel.querySelectorAll('button')].indexOf(active) : -1
+  $('#figure').innerHTML = walkthrough(model, query, stage, focus, head)
+  $('#matrixView').innerHTML = matrix(model, query, stage, focus)
+  $('#matrixPair').innerHTML = `${model.targets[query]} ${icon('arrow', 16)} <span style="color:var(--c${j})">${model.labels[j]}</span>
+    <b>${row.visible[j] ? pairValue(model, row, j, stage === 2) : t('참조 안 함', 'Excluded')}</b>`
+  $('#projectionView').innerHTML = projectionView(model, currentCell(), factor, query, j, playingCells)
+  if (index >= 0) {
+    let next = panel.querySelectorAll('button')[index]
+    // A boundary can disable the step button, and Q and K can have different input sizes.
+    if (panel.id === 'projectionView' && (!next || next.disabled || active.closest('.y')))
+      next = panel.querySelector('.y [aria-pressed="true"]')
+    next?.focus({ preventScroll: true })
+  }
   const detail =
     stage === 1
       ? [t('쿼리 Q', 'Query Q'), t('키 K', 'Key K'), t('값 V', 'Value V')]
@@ -262,7 +278,7 @@ function update() {
           ]
         : [pairValue(model, row, j, true), pairValue(model, row, j), vec(model.values[j])]
   $('#details').innerHTML =
-    explanation(method, model, query, stage, cell !== null ? j : focus) +
+    explanation(method, model, query, stage, j) +
     `<div class="inspect"><h3><span class="lightdot"></span>${model.targets[query]} ${icon('arrow', 16)}<span style="color:var(--c${j})">${model.labels[j]}</span><small>${row.visible[j] ? t('계산 상세', 'Details') : t('참조 안 함', 'Excluded')}</small></h3>
     ${detail.map((name, n) => `<div>${name}<b>${nums[n]}</b></div>`).join('')}</div>`
 }
@@ -288,12 +304,12 @@ function play(cells = false) {
     if (pause) return
   }
   playingCells = cells
-  if (cells && cell === cellCount - 1) chooseCell(0)
-  if (stage === 4) goToStage(0)
+  if (cells && currentCell() === cellCount - 1) chooseCell(0)
+  if (!cells && stage === 4) stage = 0
   timer = setInterval(() => {
-    if (cells) chooseCell(cell + 1)
-    else goToStage(stage + 1)
-    if (cells ? cell === cellCount - 1 : stage === 4) stop()
+    if (cells) chooseCell(currentCell() + 1)
+    else stage++
+    if (cells ? currentCell() === cellCount - 1 : stage === 4) stop()
     update()
   }, (cells ? 1500 : 3000) / speed)
   update()
@@ -541,12 +557,9 @@ function route() {
   const [id, left, right] = (location.hash.slice(1) || 'gallery').split('/')
   pinned = null
   page = ['compare', 'library', 'gallery'].includes(id) ? id : 'lab'
-  cell = null
   if (page === 'lab') {
     method = byId(id)
-    head = stage = 0
-    focus = null
-    query = initialQuery(method.id)
+    resetSelection()
     $('#labNav').href = '#' + method.id
     if (!matches(method, $('#search').value)) $('#search').value = ''
     filterNav()
@@ -706,14 +719,9 @@ main.addEventListener('click', (e) => {
     return
   }
   if (b.id === 'expand') return toggleExpand()
-  if (!d.mode || d.mode === 'projection' || playingCells) stop()
-  if (d.mode === 'projection') goToStage(1)
-  else if (d.mode) {
-    mode = d.mode
-    cell = null
-  }
+  stop()
   if (d.cell) chooseCell(+d.cell, d.factor === undefined ? null : +d.factor)
-  if (d.stage) goToStage(+d.stage)
+  if (d.stage) stage = +d.stage
   if (d.layer) {
     layer = +d.layer
     stage = 2
@@ -726,17 +734,19 @@ main.addEventListener('click', (e) => {
   }
   if (d.query) {
     query = +d.query
-    focus = null
+    if (page === 'compare') focus = null
+    else projection = 'Q'
   }
-  if (d.key) focus = focus === +d.key ? null : +d.key
+  if (d.key) {
+    focus = focus === +d.key ? null : +d.key
+    projection = focus === null ? 'Q' : projection === 'V' ? 'V' : 'K'
+  }
   if (d.pair) [query, focus] = d.pair.split(',').map(Number)
-  if (b.id === 'prev') goToStage(stage - 1)
-  if (b.id === 'next') goToStage(stage + 1)
+  if (d.query || d.key || d.pair) factor = null
+  if (b.id === 'prev') stage--
+  if (b.id === 'next') stage++
   if (b.id === 'reset') {
-    goToStage(0)
-    query = initialQuery(page === 'compare' ? pair[0] : method.id)
-    focus = null
-    head = 0
+    resetSelection()
     if (page === 'compare') {
       layer = null
       return compare()
@@ -783,7 +793,7 @@ main.addEventListener('change', (e) => {
     }
   } else {
     stop()
-    if (cell === null) focus = null
+    if (page === 'compare') focus = null
     if (id === 'head') head = +value
     update()
   }
@@ -809,8 +819,8 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault()
     stop()
     const delta = e.key === 'ArrowLeft' ? -1 : 1
-    if (e.target.closest('.projection')) chooseCell(Math.max(0, Math.min(cellCount - 1, cell + delta)))
-    else goToStage(Math.max(0, Math.min(4, stage + delta)))
+    if (e.target.closest('.projection')) chooseCell(Math.max(0, Math.min(cellCount - 1, currentCell() + delta)))
+    else stage = Math.max(0, Math.min(4, stage + delta))
     update()
   }
 })
