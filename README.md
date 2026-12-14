@@ -2,7 +2,11 @@
 
 [시각화 열기](https://9bow.github.io/attention-visualizer/) · [한눈에 보기](https://9bow.github.io/attention-visualizer/#gallery) · [기법 비교](https://9bow.github.io/attention-visualizer/#compare) · [논문과 모델](https://9bow.github.io/attention-visualizer/#library)
 
-토큰 하나를 고르면 그 토큰이 어떤 정보를 참고하고 어떤 값을 만드는지 보여 주는 한국어 어텐션 실험실입니다. 예문, 질문 위치, 키, 헤드 또는 층을 바꿔 결과를 비교할 수 있습니다.
+토큰 하나를 고르면 그 토큰이 어떤 정보를 참고하고 어떤 값을 만드는지 보여 주는 한국어·영어 어텐션 실험실입니다. 예문, 질문 위치, 키, 헤드 또는 층을 바꿔 결과를 비교할 수 있습니다.
+
+브라우저 선호 언어 중 한국어와 영어를 순서대로 확인하고, 둘 다 없으면 영어로 표시합니다. 상단 지구본 메뉴에서 언어를 직접 선택하면 다음 방문에도 유지됩니다. **브라우저 기본값**으로 언제든 자동 선택으로 돌아갈 수 있습니다.
+
+Attention Lab follows your browser’s first supported language (Korean or English), defaulting to English. Choose a language from the globe menu to save your preference, or select **Browser default** to resume automatic selection.
 
 ## 먼저 해 볼 실험
 

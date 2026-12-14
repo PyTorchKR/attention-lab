@@ -12,27 +12,35 @@
     <link rel="stylesheet" href="styles.css" />
     <script type="module" src="app.js"></script>
   </head>
-  <body>
+  <body hidden>
     <header>
-      <button class="icon mobile" id="menu" aria-label="기법 목록 열기" data-icon="menu"></button>
+      <button class="icon mobile" id="menu" aria-label="기법 목록 열기" data-en-label="Open method list" data-icon="menu"></button>
       <a href="#self" class="brand"><img src="logo.svg" width="36" height="36" alt="" />Attention Lab</a>
-      <nav aria-label="주 메뉴">
-        <a id="labNav" href="#self" data-icon="network">시각화</a>
-        <a id="galleryNav" href="#gallery" data-icon="grid">한눈에 보기</a>
-        <a id="compareNav" href="#compare" data-icon="compare">기법 비교</a>
-        <a id="libraryNav" href="#library" data-icon="book">논문·모델</a>
+      <nav aria-label="주 메뉴" data-en-label="Main menu">
+        <a id="labNav" href="#self" data-icon="network" data-en="Lab">시각화</a>
+        <a id="galleryNav" href="#gallery" data-icon="grid" data-en="Gallery">한눈에 보기</a>
+        <a id="compareNav" href="#compare" data-icon="compare" data-en="Compare">기법 비교</a>
+        <a id="libraryNav" href="#library" data-icon="book" data-en="Papers">논문·모델</a>
       </nav>
       <div class="tools">
-        <button id="help" data-icon="help" aria-label="사용 가이드"><span>사용 가이드</span></button>
+        <label class="language" data-icon="globe">
+          <span id="locale" aria-hidden="true"></span>
+          <select id="language" aria-label="언어 선택" data-en-label="Choose language">
+            <option value="auto" data-en="Browser default">브라우저 기본값</option>
+            <option value="ko" lang="ko">한국어</option>
+            <option value="en" lang="en">English</option>
+          </select>
+        </label>
+        <button id="help" data-icon="help" aria-label="사용 가이드" data-en-label="Guide"><span data-en="Guide">사용 가이드</span></button>
         <button id="theme" class="icon" aria-label="밝은 테마로 전환" data-icon="sun"></button>
       </div>
     </header>
     <div class="veil"></div>
-    <aside aria-label="어텐션 기법 목록">
+    <aside aria-label="어텐션 기법 목록" data-en-label="Attention methods">
       <div class="sidehead">
         <div class="side-title">
-          <strong>어텐션 기법</strong><span id="count"></span>
-          <button class="icon mobile" id="closeMenu" aria-label="기법 목록 닫기" data-icon="close"></button>
+          <strong data-en="Attention methods">어텐션 기법</strong><span id="count"></span>
+          <button class="icon mobile" id="closeMenu" aria-label="기법 목록 닫기" data-en-label="Close method list" data-icon="close"></button>
         </div>
         <label class="search" data-icon="search">
           <input
@@ -40,7 +48,7 @@
             type="search"
             placeholder="기법 검색"
             autocomplete="off"
-            aria-label="기법 또는 모델 검색"
+            aria-label="기법 또는 모델 검색" data-en-label="Search methods or models"
           />
           <kbd>/</kbd>
         </label>
@@ -49,48 +57,48 @@
     </aside>
     <main></main>
     <dialog id="guide" aria-labelledby="guideTitle">
-      <form method="dialog"><button aria-label="닫기" class="icon" data-icon="close"></button></form>
-      <h2 id="guideTitle">사용 가이드</h2>
-      <h3>한 단어에서 시작하세요</h3>
-      <p>
+      <form method="dialog"><button aria-label="닫기" data-en-label="Close" class="icon" data-icon="close"></button></form>
+      <h2 id="guideTitle" data-en="Guide">사용 가이드</h2>
+      <h3 data-en="Start with one word">한 단어에서 시작하세요</h3>
+      <p data-en="Pick a word in the top row to see which tokens it reads below. Thicker lines show more influence. Numbers and colors correspond to the bottom row.">
         위쪽에서 단어를 선택하면 아래쪽에 그 단어가 참고한 정보가 표시됩니다. 선이 굵을수록 영향이 큽니다.
         숫자와 색은 아래 토큰과 연결됩니다.
       </p>
-      <h3>질문부터 출력까지</h3>
-      <p>
+      <h3 data-en="From query to output">질문부터 출력까지</h3>
+      <p data-en="The query (Q) specifies what to look for. Each key (K) provides a match and each value (V) supplies information. Press Play or use the arrow keys to step through the calculation. Select a matrix cell to inspect a token pair.">
         Q(Query)는 찾고 싶은 정보, K(Key)는 비교할 단서, V(Value)는 가져올 내용입니다. 재생 버튼이나 방향키로
         단계를 옮기고, 행렬에서 칸을 눌러 특정 두 토큰의 계산을 확인하세요.
       </p>
-      <p>
+      <p data-en="Hatching and a dash (-) mark positions the query cannot read. A numeric zero means an accessible value has zero weight or rounds to zero. We distribute the contributions of compressed memories over the original tokens.">
         빗금과 - 기호는 선택한 질문이 해당 값을 참조하지 않는다는 뜻입니다. 참조한 결과가 0이거나
         반올림으로 0처럼 보일 때는 숫자를 표시합니다. 압축된 기억은 원래 토큰에 나눠 표시합니다.
       </p>
-      <h3>기법을 비교하고 코드를 실행해 보세요</h3>
-      <p>
+      <h3 data-en="Compare methods and run the code">기법을 비교하고 코드를 실행해 보세요</h3>
+      <p data-en="Follow the arrows in the gallery to compare structures and operations. Enlarge a diagram from the top right of a card. Choose Matrices only to compare which positions each method reads in the same sentence.">
         한눈에 보기에서 화살표를 따라 각 기법의 구조와 연산을 비교하세요. 카드 오른쪽 위에서 도식을
         확대할 수 있습니다. 행렬만 보기를 켜면 같은 예문의 참조 범위를 비교할 수 있습니다.
       </p>
-      <p>
+      <p data-en="Select the compare button on two cards to play them in sync. Change the query or select a matrix cell to compare matching positions. In the Qwen4 example, select a layer to highlight its key operation. Output differences measure changes in the example vectors, not model performance.">
         두 카드의 비교 버튼을 차례로 누르면 두 기법을 함께 재생합니다. 질문 위치를 바꾸거나 행렬의
         한 칸을 눌러 같은 위치의 값을 비교하세요. Qwen4 예시에서 층 번호를 누르면 그 층이 사용하는
         어텐션의 핵심 연산을 강조합니다. 출력 차이는 예제 벡터의 차이이며 성능 지표가 아닙니다.
       </p>
-      <p>
+      <p data-en="Open a method and choose Math &amp; code for the reported findings and code for your current selection. Copy full code includes the inputs and helper functions.">
         기법을 열고 수식·코드를 누르면
         논문의 결과와 현재 선택에 맞춘 예제 코드가 나옵니다. 전체 코드 복사에는 입력과 공통 함수도 포함됩니다.
       </p>
-      <h3>예제의 범위</h3>
-      <p>
+      <h3 data-en="What the examples cover">예제의 범위</h3>
+      <p data-en="Each example treats six words as six tokens and uses small, hand-picked vectors. The numbers are illustrative. We show one head or layer at a time, simplify compression, routing and gates, and expand the full matrix for comparison.">
         여섯 단어를 각각 한 토큰으로 보고 직접 정한 작은 벡터로 계산합니다. 표시된 수치는 학습된 모델의 실제
         가중치가 아닙니다. 헤드와 층은 한 번에 하나씩 보여 주며, 압축·라우팅·게이트는 원리를 설명하기 위한
         축소 예시입니다. 행렬은 비교를 위해 전체를 펼쳐 보여 줍니다.
       </p>
-      <p>
+      <p data-en="Years in Papers and models refer to the first release of the linked reference paper. Coverage is based on public documentation and omits private designs and some variants.">
         논문·모델 목록의 연도는 연결한 대표 논문의 첫 공개 연도입니다. 공개된 기술 자료를 기준으로 하며 비공개
         구조나 모든 파생 구현을 포함하지는 않습니다.
       </p>
       <div class="shortcuts">
-        <kbd>/</kbd> 검색 <kbd>←</kbd><kbd>→</kbd> 단계 이동 <kbd>Space</kbd> 재생·정지
+        <kbd>/</kbd> <span data-en="Search">검색</span> <kbd>←</kbd><kbd>→</kbd> <span data-en="Step">단계 이동</span> <kbd>Space</kbd> <span data-en="Play / pause">재생·정지</span>
       </div>
     </dialog>
   </body>

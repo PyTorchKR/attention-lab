@@ -211,6 +211,31 @@ nav a[aria-current]::after {
   padding-right: 20px;
   border-right: 1px solid var(--line);
 }
+.language {
+  display: flex;
+  align-items: center;
+  position: relative;
+  gap: 5px;
+  height: 34px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.language:hover,
+.language:focus-within {
+  color: var(--accent);
+}
+.language:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+#language {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
 .icon {
   width: 32px;
   height: 32px;
@@ -974,6 +999,11 @@ article small {
 .filters .select {
   font-size: 14px;
 }
+@media (min-width: 651px) and (max-width: 1150px) {
+  .filters:has(#sample) .select {
+    max-width: 30%;
+  }
+}
 #results {
   font-size: 14px;
   color: var(--muted);
@@ -1312,6 +1342,9 @@ dialog p + p {
     gap: 4px;
     padding: 7px;
   }
+  .heading:has(#download) h1 {
+    padding-right: 100px;
+  }
   .heading > .select {
     margin-top: 14px;
   }
@@ -1488,6 +1521,13 @@ dialog p + p {
   }
 }
 @media (max-width: 370px) {
+  header .tools {
+    gap: 8px;
+    padding: 0;
+  }
+  .brand {
+    font-size: 17px;
+  }
   .seg button svg {
     display: none;
   }
@@ -1888,8 +1928,10 @@ dialog p + p {
   border-radius: 3px;
   background: var(--role);
 }
-.gallery-key i:not(:first-child) {
-  margin-left: 7px;
+.gallery-key > span > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .gallery-key i.positive {
   background: var(--c2);
@@ -2179,8 +2221,12 @@ dialog p + p {
   .gallery-key .matrix-key {
     order: 1;
     width: 100%;
-    gap: 5px;
+    gap: 5px 12px;
     flex-wrap: wrap;
+  }
+  html:lang(en) .gallery-key:not(:has(:checked)) .structure-key {
+    display: grid;
+    grid-template-columns: auto 1fr;
   }
   .gallery-card {
     padding: 13px;

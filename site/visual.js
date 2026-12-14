@@ -1,8 +1,15 @@
+import { t } from './language.js'
 import { fmt, vec, recurrent, kvCount } from './math.js'
 import { icon } from './icons.js'
 import { architecture } from './architecture.js'
 
-export const steps = ['전체 흐름', 'Q · K · V', '점수 계산', '가중치', '출력']
+export const steps = () => [
+  t('전체 흐름', 'Overview'),
+  'Q · K · V',
+  t('점수 계산', 'Scores'),
+  t('가중치', 'Weights'),
+  t('출력', 'Output'),
+]
 const list = [0, 1, 2, 3, 4, 5]
 const percent = (x) => (100 * x).toFixed(1) + '%'
 export function pairValue(model, row, j, score = false) {
@@ -10,9 +17,9 @@ export function pairValue(model, row, j, score = false) {
   if (score) return fmt(row.scores[j])
   return model.coefficient ? fmt(row.weights[j]) : percent(row.weights[j])
 }
-const excluded = '참조 안 함'
+const excluded = () => t('참조 안 함', 'Excluded')
 const maskLegend = (rows) =>
-  rows.some((r) => r.visible.includes(false)) ? `<span class="mask-key"><b>-</b> ${excluded}</span>` : ''
+  rows.some((r) => r.visible.includes(false)) ? `<span class="mask-key"><b>-</b> ${excluded()}</span>` : ''
 function lines(model, query, focus) {
   const pos = (j) => (j + 0.5) * 100
   const path = (i, j) => `M${pos(i)} 0 C${pos(i)} 92 ${pos(j)} 68 ${pos(j)} 160`
@@ -47,33 +54,38 @@ function lines(model, query, focus) {
 function network(model, query, focus) {
   const { targets, labels, rows } = model
   const row = rows[query]
-  const name = model.coefficient ? '기여 계수' : '가중치'
+  const name = model.coefficient ? t('기여 계수', 'Coefficient') : t('가중치', 'Weights')
   const first = targets
     .map(
       (word, i) =>
-        `<button data-query="${i}" aria-label="${i + 1}번 ${word} 쿼리" aria-pressed="${i === query}" class="token ${i === query ? 'chosen' : ''}">${word}</button>`,
+        `<button data-query="${i}" aria-label="${t(`${i + 1}번 ${word} 쿼리`, `Query ${i + 1}, ${word}`)}" aria-pressed="${i === query}" class="token ${i === query ? 'chosen' : ''}">${word}</button>`,
     )
     .join('')
   const last = labels
     .map((word, j) => {
       const blocked = !row.visible[j]
       return `<div style="--color:var(--c${j})" class="target ${blocked ? 'masked' : ''} ${focus === j ? 'focused' : ''}">
-      <button data-key="${j}" aria-pressed="${focus === j}" class="token" aria-label="${j + 1}번 ${word} ${blocked ? excluded : pairValue(model, row, j)} 상세 계산">${word}</button>
+      <button data-key="${j}" aria-pressed="${focus === j}" class="token" aria-label="${j + 1}${t('번', '')} ${word} ${blocked ? excluded() : pairValue(model, row, j)} ${t('상세 계산', 'details')}">${word}</button>
       <span class="num">${pairValue(model, row, j)}</span></div>`
     })
     .join('')
   return `<div class="net">
-    <div class="caption"><strong>Query <span>· 질문</span></strong><span>${icon('pointer', 14)} 토큰을 선택해 보세요</span></div>
+    <div class="caption"><strong>Query${t(' <span>· 질문</span>', '')}</strong><span>${icon('pointer', 14)} ${t('토큰을 선택해 보세요', 'Select a token')}</span></div>
     <div class="tokens queries">${first}</div>
     ${lines(model, query, focus)}
     <div class="tokens keys">${last}</div>
-    <div class="caption bottom"><strong>Key <span>· 단서</span></strong><span>${maskLegend([row])}${name}${row.weights.some((w) => w < 0) ? ' · 점선은 음수' : ''}</span></div>
+    <div class="caption bottom"><strong>Key${t(' <span>· 단서</span>', '')}</strong><span>${maskLegend([row])}${name}${row.weights.some((w) => w < 0) ? t(' · 점선은 음수', ' · dashed for negative') : ''}</span></div>
   </div>`
 }
 
 export function matrix(model, query, stage, focus, compact = false) {
   const { targets, labels, rows } = model
-  const title = stage === 2 ? '점수' : model.coefficient ? '기여 계수' : '가중치'
+  const title =
+    stage === 2
+      ? t('점수', 'Score')
+      : model.coefficient
+        ? t('기여 계수', 'Coefficient')
+        : t('가중치', 'Weights')
   const values = rows.flatMap((r) => (stage === 2 ? r.scores : r.weights).filter((_, j) => r.visible[j]))
   const peak = Math.max(0.001, ...values.map(Math.abs))
   const header = labels.map((word, j) => `<span style="color:var(--c${j})">${word}</span>`).join('')
@@ -87,13 +99,13 @@ export function matrix(model, query, stage, focus, compact = false) {
             const v = stage === 2 ? row.scores[j] : row.weights[j]
             const text = pairValue(model, row, j, stage === 2)
             const strength = row.visible[j] ? Math.min(1, Math.abs(v) / peak) : 0
-            return `<button class="cell ${row.visible[j] ? '' : 'blocked'} ${i === query && (focus === null || focus === j) ? 'lit' : ''}" style="--intensity:${strength * 75 + 4}%;--ink:${v < 0 ? '#fc7f9e' : '#9574ff'}" aria-label="${word} → ${key} ${row.visible[j] ? text : excluded}" data-pair="${i},${j}">${text}</button>`
+            return `<button class="cell ${row.visible[j] ? '' : 'blocked'} ${i === query && (focus === null || focus === j) ? 'lit' : ''}" style="--intensity:${strength * 75 + 4}%;--ink:${v < 0 ? '#fc7f9e' : '#9574ff'}" aria-label="${word} → ${key} ${row.visible[j] ? text : excluded()}" data-pair="${i},${j}">${text}</button>`
           })
           .join(''),
     )
     .join('')
   return `<div class="matrix ${compact ? 'compact' : ''}"><span class="axis">Q ↓ K →</span>${header}${body}</div>
-    <div class="legend">${maskLegend(rows)}${title} 크기 <span>작음</span><i></i> 큼 ${values.some((v) => v < 0) ? ' · 분홍은 음수' : ''}</div>`
+    <div class="legend">${maskLegend(rows)}${title}${t(' 크기', ' magnitude')} <span>${t('작음', 'low')}</span><i></i> ${t('큼', 'high')} ${values.some((v) => v < 0) ? t(' · 분홍은 음수', ' · pink for negative') : ''}</div>`
 }
 
 export function explanation(method, model, query, stage, focus) {
@@ -114,42 +126,58 @@ export function explanation(method, model, query, stage, focus) {
   const probability =
     basic && !blocked
       ? 'exp(' + fmt(scores[j]) + ') / ' + fmt(scores.reduce((s, n) => s + Math.exp(n), 0)) + ' ≈ ' + weight
-      : key + ' · ' + weight + ' / 합계 ' + fmt(weights.reduce((x, y) => x + y, 0))
+      : key + ' · ' + weight + t(' / 합계 ', ' / total ') + fmt(weights.reduce((x, y) => x + y, 0))
   const lead =
     method.id === 'self'
-      ? `‘${token}’이 문장 안의 어느 단어를 얼마나 참고하는지 살펴봅니다. 선이 굵을수록 더 많은 정보를 가져옵니다.`
+      ? t(
+          `‘${token}’이 문장 안의 어느 단어를 얼마나 참고하는지 살펴봅니다. 선이 굵을수록 더 많은 정보를 가져옵니다.`,
+          `See which words “${token}” attends to. Thicker lines indicate a stronger influence.`,
+        )
       : method.detail
   const linear = recurrent(method.id)
   const info = [
-    ['전체 흐름', lead, `${token} → ${key}  ·  ${weight}`],
+    [t('전체 흐름', 'Overview'), lead, `${token} → ${key}  ·  ${weight}`],
     [
-      '질문과 단서, 내용 만들기',
+      t('질문과 단서, 내용 만들기', 'Build queries, keys and values'),
       model.note,
       `Q ${vec(q)}   K ${vec(model.keys[j])}   V ${vec(model.values[j])}`,
     ],
     [
-      linear ? '기억에 반영할 정보 찾기' : '점수와 참조 범위 정하기',
-      `‘${token}’의 질문과 ‘${key}’의 단서를 비교합니다. ${linear ? '기억의 갱신과 읽기 과정을 분리해 보세요.' : basic ? '두 성분의 곱을 더한 뒤 차원 수의 제곱근으로 나눕니다.' : '아래는 개별 점수와 이 기법의 처리 규칙입니다.'}`,
+      linear
+        ? t('기억에 반영할 정보 찾기', 'Choose what to store')
+        : t('점수와 참조 범위 정하기', 'Score and select positions'),
+      `${t(`‘${token}’의 질문과 ‘${key}’의 단서를 비교합니다.`, `Compare the query for “${token}” with the key for “${key}”.`)} ${linear ? t('기억의 갱신과 읽기 과정을 분리해 보세요.', 'Separate the memory update from the read.') : basic ? t('두 성분의 곱을 더한 뒤 차원 수의 제곱근으로 나눕니다.', 'Sum the two component-wise products and divide by the square root of the dimension.') : t('아래는 개별 점수와 이 기법의 처리 규칙입니다.', 'The calculation below shows the score and the rule used here.')}`,
       scoreText,
     ],
     [
-      model.coefficient ? '기여 계수 구하기' : '가중치 구하기',
       model.coefficient
-        ? '각 값이 출력에 반영되는 계수입니다. 확률과 달리 합이 1일 필요가 없습니다.'
+        ? t('기여 계수 구하기', 'Compute coefficients')
+        : t('가중치 구하기', 'Compute weights'),
+      model.coefficient
+        ? t(
+            '각 값이 출력에 반영되는 계수입니다. 확률과 달리 합이 1일 필요가 없습니다.',
+            'These coefficients control each value’s contribution to the output. They need not sum to one.',
+          )
         : basic
-          ? '각 점수의 지수 값을 전체 지수 합으로 나눕니다. 큰 점수에는 더 많은 비중이 돌아갑니다.'
-          : '각 입력이 결과에 기여한 비중을 보여 줍니다. 압축이 있는 경우 묶음의 비중을 원래 토큰에 나눕니다.',
+          ? t(
+              '각 점수의 지수 값을 전체 지수 합으로 나눕니다. 큰 점수에는 더 많은 비중이 돌아갑니다.',
+              'Divide each exponentiated score by their sum. Larger scores receive greater weight.',
+            )
+          : t(
+              '각 입력이 결과에 기여한 비중을 보여 줍니다. 압축이 있는 경우 묶음의 비중을 원래 토큰에 나눕니다.',
+              'Each weight shows how much an input contributes. For compressed groups, we distribute their weights over the original tokens.',
+            ),
       probability,
     ],
     [
-      '출력 벡터 만들기',
-      `각 토큰의 값 V에 계수를 곱하고 모두 더합니다. ‘${key}’의 기여는 ${vec(model.values[j].map((v) => v * weights[j]))}입니다.${method.id === 'gated' ? ' 마지막으로 게이트를 적용합니다.' : ''}`,
-      `출력(${token}) = ${vec(output)}`,
+      t('출력 벡터 만들기', 'Build the output vector'),
+      `${t(`각 토큰의 값 V에 계수를 곱하고 모두 더합니다. ‘${key}’의 기여는`, `Multiply each value V by its coefficient and sum the results. The contribution from “${key}” is`)} ${vec(model.values[j].map((v) => v * weights[j]))}${t('입니다.', '.')}${method.id === 'gated' ? t(' 마지막으로 게이트를 적용합니다.', ' Finally, apply the gate.') : ''}`,
+      `${t('출력', 'Output')}(${token}) = ${vec(output)}`,
     ],
   ][stage]
   if (blocked && stage !== 1) {
-    info[1] = `‘${token}’은 ‘${key}’의 값을 참조하지 않습니다. ${rule}`
-    if (stage !== 4) info[2] = `${token} → ${key}  ·  - (${excluded})`
+    info[1] = `${t(`‘${token}’은 ‘${key}’의 값을 참조하지 않습니다.`, `“${token}” does not read the value of “${key}”.`)} ${rule}`
+    if (stage !== 4) info[2] = `${token} → ${key}  ·  - (${excluded()})`
   }
   return `<div class="explain">
     <div class="stepnumber">STEP 0${stage + 1} <span>/ 05</span></div>
@@ -192,11 +220,11 @@ export function galleryCard(method, model) {
       ${architecture(method, model)}
       <div class="thumbnail" aria-hidden="true">${grid}</div>
       <p>${method.summary}</p>
-      <div class="card-bottom">${id === 'attnres' ? '층' : '토큰'} 참조 ${count} / 36
-        <span>계산 살펴보기 ${icon('arrow', 14)}</span></div>
+      <div class="card-bottom">${id === 'attnres' ? t('층', 'Layer') : t('토큰', 'Token')} ${t('참조', 'pairs')} ${count} / 36
+        <span>${t('계산 살펴보기', 'Explore')} ${icon('arrow', 14)}</span></div>
     </a>
-    <button class="icon" data-pin="${id}" aria-label="${method.title} 비교 선택" title="기법 비교" aria-pressed="false">${icon('compare', 16)}</button>
-    <button class="icon" data-diagram="${id}" aria-label="${method.title} 구조도 확대" title="구조도 확대">${icon('expand', 16)}</button>
+    <button class="icon" data-pin="${id}" aria-label="${t(`${method.title} 비교 선택`, `Compare ${method.title}`)}" title="${t('기법 비교', 'Compare methods')}" aria-pressed="false">${icon('compare', 16)}</button>
+    <button class="icon" data-diagram="${id}" aria-label="${t(`${method.title} 구조도 확대`, `Enlarge ${method.title} diagram`)}" title="${t('구조도 확대', 'Enlarge diagram')}">${icon('expand', 16)}</button>
   </div>`
 }
 
@@ -214,13 +242,14 @@ function headDiagram(model, head) {
     })
     .join('')
   return `<div class="diagram">
-    <h3>${id === 'mla' ? '여러 헤드가 압축 벡터 하나를 공유합니다' : layer ? '층 사이의 KV 공유' : `질문 헤드 4개 · KV ${count}벌`}</h3>
-    <div class="heads">${[0, 1, 2, 3].map((h) => `<button class="token ${h === head ? 'chosen' : ''}" data-head="${h}">${layer ? '층' : 'Q'} ${h + 1}</button>`).join('')}</div>
+    <h3>${id === 'mla' ? t('여러 헤드가 압축 벡터 하나를 공유합니다', 'Heads share one compressed vector') : layer ? t('층 사이의 KV 공유', 'KV sharing across layers') : t(`질문 헤드 4개 · KV ${count}벌`, `4 query heads · ${count} KV ${count === 1 ? 'set' : 'sets'}`)}</h3>
+    <div class="heads">${[0, 1, 2, 3].map((h) => `<button class="token ${h === head ? 'chosen' : ''}" data-head="${h}">${layer ? t('층', 'Layer') : 'Q'} ${h + 1}</button>`).join('')}</div>
     <svg width="100%" height="106" preserveAspectRatio="none" viewBox="0 0 400 106">${wires}</svg>
     <div class="heads">${list
       .slice(0, count)
       .map(
-        (n) => `<div style="color:var(--c${n + 1})">${id === 'mla' ? '잠재 벡터 c' : 'KV ' + (n + 1)}</div>`,
+        (n) =>
+          `<div style="color:var(--c${n + 1})">${id === 'mla' ? t('잠재 벡터 c', 'Latent c') : 'KV ' + (n + 1)}</div>`,
       )
       .join('')}</div>
     <p>${model.setup} · ${model.note}</p>
@@ -231,20 +260,20 @@ function tileDiagram(model, row) {
     devices = ['A', 'B', 'C']
   return `<div class="diagram"><h3>${row.rule}</h3>
     <div class="tiles">${row.tiles
-      .map((t, n) => {
-        const b = t.block[0] / 2
+      .map((tile, n) => {
+        const b = tile.block[0] / 2
         const title =
           model.id === 'paged'
-            ? '페이지 ' + pages[b]
+            ? t('페이지 ', 'Page ') + pages[b]
             : model.id === 'ring'
-              ? '장치 ' + devices[b]
-              : '타일 ' + (n + 1)
+              ? t('장치 ', 'Device ') + devices[b]
+              : t('타일 ', 'Tile ') + (n + 1)
         return `<div style="--color:var(--c${n * 2})"><strong>${title}</strong>
-        <b>${t.block.map((j) => model.labels[j]).join(' · ')}</b>
-        <span>최댓값 ${fmt(t.max)}</span><span>분모 ${fmt(t.z)}</span><small>부분 출력</small>${vec(t.output)}</div>`
+        <b>${tile.block.map((j) => model.labels[j]).join(' · ')}</b>
+        <span>${t('최댓값', 'Max')} ${fmt(tile.max)}</span><span>${t('분모', 'Divisor')} ${fmt(tile.z)}</span><small>${t('부분 출력', 'Partial output')}</small>${vec(tile.output)}</div>`
       })
       .join('')}</div>
-    <p>왼쪽부터 두 토큰씩 읽습니다. 마지막 부분 출력이 전체 가중합과 같습니다.</p></div>`
+    <p>${t('왼쪽부터 두 토큰씩 읽습니다. 마지막 부분 출력이 전체 가중합과 같습니다.', 'Read pairs from left to right. The final partial output equals the full weighted sum.')}</p></div>`
 }
 export const parts = (v) =>
   `<div class="parts">${v.map((x) => `<span class="${x < 0 ? 'neg' : ''}" style="--value:${Math.min(100, Math.abs(x) * 55)}%">${fmt(x)}</span>`).join('')}</div>`
@@ -255,27 +284,27 @@ function stateUpdate(row) {
   const change = after.map((r, i) => r.map((v, j) => v - faded[i][j]))
   const tensor = (name, rows) => `<div><strong>${name}</strong>${rows.map(parts).join('')}</div>`
   return `<div class="arithmetic">
-    <h3>이전 기억을 줄이고 예측 오차로 수정</h3>
-    <div class="state-step">${tensor('이전 S', before)}<span>× ${fmt(decay)} →</span>${tensor('감쇠한 D', faded)}</div>
-    <div class="state-step">${tensor('D', faded)}<span>+</span>${tensor('수정량', change)}<span>=</span>${tensor('새 상태 S', after)}</div>
-    <p>수정량 = 0.6 k (v − Dᵀk)ᵀ</p>
-    <p class="formula">정규화한 q ${vec(query)} × S → ${vec(row.output)}</p></div>`
+    <h3>${t('이전 기억을 줄이고 예측 오차로 수정', 'Decay memory and correct the prediction error')}</h3>
+    <div class="state-step">${tensor(t('이전 S', 'Prior S'), before)}<span>× ${fmt(decay)} →</span>${tensor(t('감쇠한 D', 'Decayed D'), faded)}</div>
+    <div class="state-step">${tensor('D', faded)}<span>+</span>${tensor(t('수정량', 'Update'), change)}<span>=</span>${tensor(t('새 상태 S', 'New state S'), after)}</div>
+    <p>${t('수정량 = 0.6 k (v − Dᵀk)ᵀ', 'Update = 0.6 k (v − Dᵀk)ᵀ')}</p>
+    <p class="formula">${t('정규화한 q', 'Normalized q')} ${vec(query)} × S → ${vec(row.output)}</p></div>`
 }
 
 function blockSelection(row) {
   const { blocks, q } = row
   return `<div class="arithmetic">
-    <h3>두 칸씩 묶고 인덱스 점수가 높은 블록 선택</h3>
+    <h3>${t('두 칸씩 묶고 인덱스 점수가 높은 블록 선택', 'Group tokens in pairs and select the top blocks')}</h3>
     <div class="candidates">${blocks
       .map(
         (b) => `<div class="${b.selected ? 'kept' : ''}">
-      <strong>${b.positions.map((j) => j + 1).join('·')}번</strong>평균 키₁ ${fmt(b.meanKey)}
-      <span>↓</span>점수 ${fmt(b.score)}<b>${b.selected ? '선택' : '제외'}</b></div>`,
+      <strong>${b.positions.map((j) => j + 1).join('·')}${t('번', '')}</strong>${t('평균 키₁', 'Mean k₁')} ${fmt(b.meanKey)}
+      <span>↓</span>${t(`점수 ${fmt(b.score)}`, `Score ${fmt(b.score)}`)}<b>${b.selected ? t('선택', 'Kept') : t('제외', 'Skipped')}</b></div>`,
       )
       .join('')}</div>
-    <p>점수 = 질문 첫 성분 ${fmt(q[0])} × 키 첫 성분의 평균</p>
+    <p>${t(`점수 = 질문 첫 성분 ${fmt(q[0])} × 키 첫 성분의 평균`, `Score = first query component ${fmt(q[0])} × mean first key component`)}</p>
     <div class="kept-tokens">${row.visible.map((v, j) => `<span class="${v ? '' : 'blocked'}">${v ? j + 1 : '-'}</span>`).join('')}</div>
-    <p>상위 두 블록까지 골라 해당 토큰에 softmax를 적용합니다.</p></div>`
+    <p>${t('상위 두 블록까지 골라 해당 토큰에 softmax를 적용합니다.', 'Apply softmax to the tokens in up to two top-ranked blocks.')}</p></div>`
 }
 
 export function walkthrough(model, query, stage, focus, head) {
@@ -297,39 +326,55 @@ export function walkthrough(model, query, stage, focus, head) {
     <button class="token" data-key="${j}">${model.labels[j]}</button>${content}</div>`
   let title, body, hint
   if (stage === 1) {
-    title = `질문 Q = ${vec(row.q)}`
+    title = `${t('질문 Q = ', 'Query Q = ')}${vec(row.q)}`
     body = list
       .map((j) =>
-        col(j, '<small>키 K</small>' + parts(model.keys[j]) + '<small>값 V</small>' + parts(model.values[j])),
+        col(
+          j,
+          t('<small>키 K</small>', '<small>Key K</small>') +
+            parts(model.keys[j]) +
+            t('<small>값 V</small>', '<small>Value V</small>') +
+            parts(model.values[j]),
+        ),
       )
       .join('')
-    hint = model.setup + ' · 파란색은 양수, 분홍색은 음수입니다.'
+    hint = model.setup + t(' · 파란색은 양수, 분홍색은 음수입니다.', ' · Blue is positive, pink is negative.')
   } else if (state) {
-    title = '한 단어씩 기억을 갱신하고 읽기'
+    title = t('한 단어씩 기억을 갱신하고 읽기', 'Update and read memory one word at a time')
     body = list
       .map(
         (
           j,
         ) => `<div class="work-col ${j > query ? 'masked' : ''}"><button class="token ${j === query ? 'chosen' : ''}" data-query="${j}">${model.labels[j]}</button>
-      <div class="state-box">S${j + 1}</div>${j > query ? `<small>${excluded}</small><b>-</b>` : '<small>읽은 값</small>' + parts(model.rows[j].output)}</div>`,
+      <div class="state-box">S${j + 1}</div>${j > query ? `<small>${excluded()}</small><b>-</b>` : t('<small>읽은 값</small>', '<small>Read</small>') + parts(model.rows[j].output)}</div>`,
       )
       .join('')
-    hint = row.trace + ' · 각 위치의 질문으로 계산한 출력입니다.'
+    hint =
+      row.trace +
+      t(' · 각 위치의 질문으로 계산한 출력입니다.', ' · Each output uses the query at that position.')
   } else if (stage === 4) {
-    title = `‘${model.targets[query]}’에 모인 정보`
+    title = t(`‘${model.targets[query]}’에 모인 정보`, `Contributions to “${model.targets[query]}”`)
     body = list
       .map((j) =>
         col(
           j,
           !row.visible[j]
-            ? `<small>${excluded}</small><b>-</b>`
-            : `<small>값 × ${pairValue(model, row, j)}</small>${parts(model.values[j].map((v) => v * row.weights[j]))}`,
+            ? `<small>${excluded()}</small><b>-</b>`
+            : `<small>${t(`값 × ${pairValue(model, row, j)}`, `V × ${pairValue(model, row, j)}`)}</small>${parts(model.values[j].map((v) => v * row.weights[j]))}`,
         ),
       )
       .join('')
-    hint = (model.id === 'gated' ? '가중합 × 게이트' : '가중합') + ' → ' + vec(row.output)
+    hint =
+      (model.id === 'gated' ? t('가중합 × 게이트', 'Weighted sum × gate') : t('가중합', 'Weighted sum')) +
+      ' → ' +
+      vec(row.output)
   } else {
-    title = stage === 2 ? '점수 계산' : model.coefficient ? '기여 계수' : '가중치 분포'
+    title =
+      stage === 2
+        ? t('점수 계산', 'Scores')
+        : model.coefficient
+          ? t('기여 계수', 'Coefficient')
+          : t('가중치 분포', 'Weight distribution')
     body = list
       .map((j) => {
         const x = numbers[j]
@@ -341,7 +386,14 @@ export function walkthrough(model, query, stage, focus, head) {
         )
       })
       .join('')
-    hint = stage === 2 ? row.rule : row.trace || '각 막대의 길이는 계수의 절댓값에 비례합니다.'
+    hint =
+      stage === 2
+        ? row.rule
+        : row.trace ||
+          t(
+            '각 막대의 길이는 계수의 절댓값에 비례합니다.',
+            'Bar length is proportional to the absolute coefficient.',
+          )
   }
   return `<div class="diagram"><h3>${title}</h3>
     ${state ? '' : choose}

@@ -1,5 +1,7 @@
-import { groups, methods, sources } from './catalog.js'
-import { notes } from './notes.js'
+import { language, resolveLanguage, setLanguage, t } from './language.js'
+import { englishCatalog } from './english.js'
+import { groups as koGroups, methods as koMethods, sources } from './catalog.js'
+import { notes as koNotes } from './notes.js'
 import { pythonExample } from './examples.js'
 import { architecture } from './architecture.js'
 import { calculate, samples, initialQuery, multi, vec } from './math.js'
@@ -15,6 +17,10 @@ import {
 import { icon } from './icons.js'
 import { steps, walkthrough, matrix, explanation, mini, pairValue, galleryCard } from './visual.js'
 
+const korean = { groups: koGroups, methods: koMethods, notes: koNotes }
+const english = englishCatalog(koGroups, koMethods, koNotes)
+let { groups, methods, notes } = korean
+
 const $ = (selector) => document.querySelector(selector)
 const $$ = (selector) => [...document.querySelectorAll(selector)]
 const main = $('main')
@@ -23,20 +29,31 @@ const link = (id, label, cls = '') =>
   `<a href="${paperUrl(id)}" target="_blank" rel="noopener" class="${cls}">${label} ${icon('external', 15)}</a>`
 const byId = (id) => methods.find((m) => m.id === id) ?? methods[0]
 const examples = (m) =>
-  m.examples.map((e) => link(e.ref || m.source, (e.study ? '연구 · ' : '') + e.name, 'example')).join('')
-const matches = (m, s) => {
-  const text = [
-    m.title,
-    m.alias,
-    m.category,
-    m.year,
-    m.summary,
-    ...sources[m.source],
-    ...m.examples.flatMap((e) => [e.name, ...sources[e.ref || m.source]]),
-  ].join('')
-  const normalize = (value) => value.toLowerCase().replace(/[\s·-]/g, '')
-  return normalize(text).includes(normalize(s))
-}
+  m.examples
+    .map((e) => link(e.ref || m.source, (e.study ? t('연구 · ', 'Study · ') : '') + e.name, 'example'))
+    .join('')
+const normalize = (value) => value.toLowerCase().replace(/[\s·-]/g, '')
+// Search either language so changing the interface preserves the result set.
+const searchIndex = new Map(
+  koMethods.map((m, i) => {
+    const en = english.methods[i]
+    const text = [
+      m.title,
+      m.alias,
+      m.category,
+      m.year,
+      m.summary,
+      en.alias,
+      en.category,
+      en.summary,
+      ...en.examples.map((e) => e.name),
+      ...sources[m.source],
+      ...m.examples.flatMap((e) => [e.name, ...sources[e.ref || m.source]]),
+    ].join('')
+    return [m.id, normalize(text)]
+  }),
+)
+const matches = (m, s) => searchIndex.get(m.id).includes(normalize(s))
 let method = methods[0],
   page = 'lab',
   sample = 0,
@@ -57,10 +74,15 @@ const select = (id, label, options) =>
 const button = (id, title, symbol, disabled = false) =>
   `<button id="${id}" class="icon" aria-label="${title}" title="${title}" ${disabled ? 'disabled' : ''}>${icon(symbol)}</button>`
 const samplePicker = () =>
-  select('sample', '예문 선택', samples.map(([s], i) => option(i, s, sample)).join(''))
-const groupsMarkup = groups
-  .map(
-    ({ name, techniques }) => `<details open>
+  select(
+    'sample',
+    t('예문 선택', 'Select a sentence'),
+    samples.map(([s], i) => option(i, s, sample)).join(''),
+  )
+const groupsMarkup = () =>
+  groups
+    .map(
+      ({ name, techniques }) => `<details open>
   <summary>${name}${icon('down', 16)}</summary>
   ${techniques
     .map(({ id }) => {
@@ -68,10 +90,9 @@ const groupsMarkup = groups
       return `<a href="#${id}" data-method="${id}">${mini(m, calculate(id))}<span>${m.title}</span></a>`
     })
     .join('')}</details>`,
-  )
-  .join('')
-$('#list').innerHTML = groupsMarkup
-$('#count').textContent = methods.length
+    )
+    .join('')
+const methodCount = (n) => t(`${n}개 기법`, `${n} ${n === 1 ? 'method' : 'methods'}`)
 
 function filterNav() {
   let count = 0
@@ -85,40 +106,50 @@ function filterNav() {
   })
   $('#count').textContent = count
   $('#list .empty')?.remove()
-  if (!count) $('#list').insertAdjacentHTML('beforeend', '<p class="empty">검색 결과가 없습니다.</p>')
+  if (!count)
+    $('#list').insertAdjacentHTML(
+      'beforeend',
+      t('<p class="empty">검색 결과가 없습니다.</p>', '<p class="empty">No results found.</p>'),
+    )
 }
 function info(m) {
   const [title, author] = sources[m.source]
   return `<section class="info">
-    <h3>${icon('doc')} 대표 논문</h3>${link(m.source, title, 'paper-name')}
+    <h3>${icon('doc')} ${t('대표 논문', 'Reference paper')}</h3>${link(m.source, title, 'paper-name')}
     <small>${author} · ${m.year}</small>
-    <h3>${icon('bulb')} 설계 목적과 보고된 결과</h3><p>${notes[m.id][1]}</p>
-    <h3>${icon('layers')} 관련 모델 · 연구</h3><div class="examples">${examples(m)}</div>
+    <h3>${icon('bulb')} ${t('설계 목적과 보고된 결과', 'Design goals and reported results')}</h3><p>${notes[m.id][1]}</p>
+    <h3>${icon('layers')} ${t('관련 모델 · 연구', 'Related models and studies')}</h3><div class="examples">${examples(m)}</div>
   </section>`
 }
 function study(m) {
   const equation = notes[m.id][0].replaceAll('<', '&lt;').replace(/_\{([^}]+)\}/g, '<sub>$1</sub>')
   return `<section class="further" id="study" tabindex="-1">
-    <div><h3>${icon('doc')} 핵심 수식 <small>학습용 예제</small></h3><p>${m.detail}</p>
+    <div><h3>${icon('doc')} ${t('핵심 수식', 'Key equation')} <small>${t('학습용 예제', 'Worked example')}</small></h3><p>${m.detail}</p>
       <div class="equation">${equation}</div>
-      <details class="notation"><summary>기호와 예제 범위 ${icon('down', 15)}</summary>
-        <p>i는 질문 위치, j는 참조 위치, h는 헤드, ℓ은 층으로 모두 0부터 셉니다.
-        X는 입력, W는 투영 행렬, d는 키 차원, ᵀ는 전치, ⊙는 원소별 곱, σ는 시그모이드입니다.</p>
-        ${multi(m.id) ? '<p>H는 질문 헤드 수, G는 KV 그룹 수입니다. 헤드 선택기에서 1번을 고르면 코드에서 h = 0입니다. 층을 선택하는 기법에서는 h가 층 번호입니다.</p>' : ''}
-        <p>Attn은 점수 QKᵀ/√d에 행별 소프트맥스를 적용해 V를 가중합합니다.
-        sᵢⱼ는 점수, aᵢⱼ는 가중치, Jᵢ는 읽을 위치의 집합, Aᵢ(Jᵢ)는 그 위치만 사용한 출력입니다.</p>
-        ${m.group === 4 ? '<p>Sₜ는 t번째까지의 기억, γ는 남길 비율, β는 수정률입니다. 재귀 예제에서는 보통 qₜᵀ Sₜ로 읽습니다.</p>' : ''}
-        ${/Top|Pool/.test(equation) ? '<p>Top은 점수가 높은 항목부터 지정된 수만큼 고르고 Pool은 묶음의 평균을 냅니다.</p>' : ''}
-        <p>핵심 연산에 맞춰 표기를 단순화했습니다. 구체적인 숫자와 선택 규칙은 여섯 토큰 예제용이며, 여러 헤드나 층은 하나씩 계산합니다.</p>
+      <details class="notation"><summary>${t('기호와 예제 범위', 'Notation and scope')} ${icon('down', 15)}</summary>
+        <p>${t(
+          `i는 질문 위치, j는 참조 위치, h는 헤드, ℓ은 층으로 모두 0부터 셉니다.
+        X는 입력, W는 투영 행렬, d는 키 차원, ᵀ는 전치, ⊙는 원소별 곱, σ는 시그모이드입니다.`,
+          `Indices start at zero. i is the query position, j the key position, h the head and ℓ the layer. X is the input, W a projection matrix and d the key dimension. ᵀ denotes transpose, ⊙ element-wise multiplication and σ sigmoid.`,
+        )}</p>
+        ${multi(m.id) ? t('<p>H는 질문 헤드 수, G는 KV 그룹 수입니다. 헤드 선택기에서 1번을 고르면 코드에서 h = 0입니다. 층을 선택하는 기법에서는 h가 층 번호입니다.</p>', '<p>H counts query heads and G counts KV groups. Head 1 corresponds to h = 0 in the code. For layer-based methods, h indexes the layer.</p>') : ''}
+        <p>${t(
+          `Attn은 점수 QKᵀ/√d에 행별 소프트맥스를 적용해 V를 가중합합니다.
+        sᵢⱼ는 점수, aᵢⱼ는 가중치, Jᵢ는 읽을 위치의 집합, Aᵢ(Jᵢ)는 그 위치만 사용한 출력입니다.`,
+          `Attn applies row-wise softmax to QKᵀ/√d and takes a weighted sum of V. sᵢⱼ is the score, aᵢⱼ the weight, Jᵢ the set of accessible positions and Aᵢ(Jᵢ) the output using only those positions.`,
+        )}</p>
+        ${m.group === 4 ? t('<p>Sₜ는 t번째까지의 기억, γ는 남길 비율, β는 수정률입니다. 재귀 예제에서는 보통 qₜᵀ Sₜ로 읽습니다.</p>', '<p>Sₜ is memory through step t, γ is the retained fraction and β is the update rate. Recurrent examples typically read with qₜᵀ Sₜ.</p>') : ''}
+        ${/Top|Pool/.test(equation) ? t('<p>Top은 점수가 높은 항목부터 지정된 수만큼 고르고 Pool은 묶음의 평균을 냅니다.</p>', '<p>Top selects the specified number of highest-scoring items. Pool averages a group.</p>') : ''}
+        <p>${t('핵심 연산에 맞춰 표기를 단순화했습니다. 구체적인 숫자와 선택 규칙은 여섯 토큰 예제용이며, 여러 헤드나 층은 하나씩 계산합니다.', 'Notation highlights the main operation. Numbers and selection rules are specific to this six-token example, which computes one head or layer at a time.')}</p>
       </details>
-      <h3>${icon('info')} 고려할 점</h3><p>${m.limit}</p>
+      <h3>${icon('info')} ${t('고려할 점', 'Limitations')}</h3><p>${m.limit}</p>
     </div>${info(m)}</section>
     <section class="implementation">
-      <div class="code-head"><h3>예제 구현 <small>Python · NumPy</small></h3>
-        <button class="outline" id="copyCode" aria-live="polite">전체 코드 복사</button></div>
-      <p>선택한 질문의 출력을 재현합니다. 압축·라우팅·게이트는 축소한 규칙을 쓰며 장치와 캐시 동작은 모의 계산입니다.</p>
+      <div class="code-head"><h3>${t('예제 구현', 'Implementation')} <small>Python · NumPy</small></h3>
+        <button class="outline" id="copyCode" aria-live="polite">${t('전체 코드 복사', 'Copy full code')}</button></div>
+      <p>${t('선택한 질문의 출력을 재현합니다. 압축·라우팅·게이트는 축소한 규칙을 쓰며 장치와 캐시 동작은 모의 계산입니다.', 'Reproduce the output for the selected query. The code simplifies compression, routing and gating and simulates devices and caches.')}</p>
       <div class="source-code">
-        <details><summary>예제 입력과 공통 함수 ${icon('down', 15)}</summary><pre><code id="setup"></code></pre></details>
+        <details><summary>${t('예제 입력과 공통 함수', 'Inputs and helper functions')} ${icon('down', 15)}</summary><pre><code id="setup"></code></pre></details>
         <pre><code id="implementation"></code></pre>
         <div id="expected"></div>
       </div>
@@ -129,40 +160,40 @@ async function copyCode(b) {
   const source = $('#setup').textContent + '\n\n' + $('#implementation').textContent
   try {
     await navigator.clipboard.writeText(source)
-    b.textContent = '복사했습니다'
+    b.textContent = t('복사했습니다', 'Copied')
   } catch {
     if (!b.isConnected) return
     $('.source-code details').open = true
-    b.textContent = '코드를 직접 복사해 주세요'
+    b.textContent = t('코드를 직접 복사해 주세요', 'Please copy the code manually')
   }
 }
 function player(labels) {
   return `<div class="player">
-    <div class="controls">${button('prev', '이전 단계', 'prev')}${button('play', '재생', 'play')}${button('next', '다음 단계', 'next')}</div>
+    <div class="controls">${button('prev', t('이전 단계', 'Previous step'), 'prev')}${button('play', t('재생', 'Play'), 'play')}${button('next', t('다음 단계', 'Next step'), 'next')}</div>
     <div class="progress">${labels.map((s, n) => `<button data-stage="${n}"><i></i><span>${s}</span></button>`).join('')}</div>
-    <div class="settings">${select('speed', '재생 속도', [0.5, 1, 1.5, 2].map((v) => option(v, v + '×', speed)).join(''))}${button('reset', '처음으로', 'reset')}</div>
+    <div class="settings">${select('speed', t('재생 속도', 'Playback speed'), [0.5, 1, 1.5, 2].map((v) => option(v, v + '×', speed)).join(''))}${button('reset', t('처음으로', 'Reset'), 'reset')}</div>
   </div>`
 }
 function openLab() {
   main.innerHTML = `<div class="heading"><div><div class="title"><h1>${method.title}</h1><span class="year">${method.year}</span></div>
     <p>${method.summary}</p></div><div class="study-links">
-      <button id="toStudy" class="outline">수식·코드 ${icon('down', 15)}</button>
-      ${link(method.source, icon('doc', 17) + '논문 보기', 'outline')}</div></div>
-    <section id="board" aria-label="어텐션 시각화">
+      <button id="toStudy" class="outline">${t('수식·코드', 'Math & code')} ${icon('down', 15)}</button>
+      ${link(method.source, icon('doc', 17) + t('논문 보기', 'Read paper'), 'outline')}</div></div>
+    <section id="board" aria-label="${t('어텐션 시각화', 'Attention visualization')}">
       <div class="toolbar">
-        <div class="seg"><button data-mode="graph">${icon('network', 16)}연결도</button><button data-mode="matrix">${icon('grid', 16)}행렬</button></div>
+        <div class="seg"><button data-mode="graph">${icon('network', 16)}${t('연결도', 'Graph')}</button><button data-mode="matrix">${icon('grid', 16)}${t('행렬', 'Matrix')}</button></div>
         <div class="selectors">
-          ${multi(method.id) ? select('head', '헤드 또는 층 선택', [0, 1, 2, 3].map((h) => option(h, (calculate(method.id).layer ? '층 ' : '헤드 ') + (h + 1), head)).join('')) : ''}
+          ${multi(method.id) ? select('head', t('헤드 또는 층 선택', 'Select a head or layer'), [0, 1, 2, 3].map((h) => option(h, (calculate(method.id).layer ? t('층 ', 'Layer ') : t('헤드 ', 'Head ')) + (h + 1), head)).join('')) : ''}
           ${method.id !== 'attnres' ? samplePicker() : ''}
-          ${button('expand', '확대 보기', 'expand')}
+          ${button('expand', t('확대 보기', 'Expand'), 'expand')}
         </div>
       </div>
       <div id="figure"></div>
-      ${player(steps)}
+      ${player(steps())}
       <div id="details" aria-live="polite"></div>
     </section>
     ${study(method)}
-    <p class="footnote">학습용 예제 · 모형 벡터로 계산하며 실제 모델의 내부 수치와 다릅니다.</p>`
+    <p class="footnote">${t('학습용 예제 · 모형 벡터로 계산하며 실제 모델의 내부 수치와 다릅니다.', 'This example uses illustrative vectors. The numbers do not come from a trained model.')}</p>`
   update()
 }
 function update() {
@@ -171,7 +202,7 @@ function update() {
     b.setAttribute('aria-current', i === stage ? 'step' : 'false')
   })
   $('#prev').disabled = stage === 0
-  $('#next').disabled = stage === steps.length - 1
+  $('#next').disabled = stage === 4
   setPlay()
   if (page === 'compare') return updateComparison()
   const model = calculate(method.id, sample, head)
@@ -181,7 +212,7 @@ function update() {
   $('#implementation').textContent = body
   $('#expected').textContent =
     `${model.targets[query]} · i = ${query}${multi(method.id) ? ' · h = ' + head : ''} → ${vec(row.output)}`
-  $('#copyCode').textContent = '전체 코드 복사'
+  $('#copyCode').textContent = t('전체 코드 복사', 'Copy full code')
   const j = focus ?? row.weights.map(Math.abs).indexOf(Math.max(...row.weights.map(Math.abs)))
   const previous = document.activeElement
   const index = previous.closest('#figure')
@@ -193,10 +224,14 @@ function update() {
   $$('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === mode))
   const detail =
     stage === 1
-      ? ['쿼리 Q', '키 K', '값 V']
+      ? [t('쿼리 Q', 'Query Q'), t('키 K', 'Key K'), t('값 V', 'Value V')]
       : stage === 4
-        ? ['값 V', '기여 벡터', '최종 출력']
-        : ['유사도 점수', model.coefficient ? '기여 계수' : '가중치', '값 V']
+        ? [t('값 V', 'Value V'), t('기여 벡터', 'Contribution'), t('최종 출력', 'Final output')]
+        : [
+            t('유사도 점수', 'Similarity score'),
+            model.coefficient ? t('기여 계수', 'Coefficient') : t('가중치', 'Weight'),
+            t('값 V', 'Value V'),
+          ]
   const nums =
     stage === 1
       ? [vec(row.q), vec(model.keys[j]), vec(model.values[j])]
@@ -209,12 +244,12 @@ function update() {
         : [pairValue(model, row, j, true), pairValue(model, row, j), vec(model.values[j])]
   $('#details').innerHTML =
     explanation(method, model, query, stage, focus) +
-    `<div class="inspect"><h3><span class="lightdot"></span>${model.targets[query]} ${icon('arrow', 16)}<span style="color:var(--c${j})">${model.labels[j]}</span><small>${row.visible[j] ? '계산 상세' : '참조 안 함'}</small></h3>
+    `<div class="inspect"><h3><span class="lightdot"></span>${model.targets[query]} ${icon('arrow', 16)}<span style="color:var(--c${j})">${model.labels[j]}</span><small>${row.visible[j] ? t('계산 상세', 'Details') : t('참조 안 함', 'Excluded')}</small></h3>
     ${detail.map((name, n) => `<div>${name}<b>${nums[n]}</b></div>`).join('')}</div>`
 }
 function setPlay() {
   if (!$('#play')) return
-  const label = timer ? '일시 정지' : stage === 4 ? '다시 재생' : '재생'
+  const label = timer ? t('일시 정지', 'Pause') : stage === 4 ? t('다시 재생', 'Replay') : t('재생', 'Play')
   $('#play').innerHTML = icon(timer ? 'pause' : 'play', 19)
   $('#play').title = label
   $('#play').setAttribute('aria-label', label)
@@ -245,40 +280,49 @@ function compare() {
   const heads = pair.some(multi)
     ? select(
         'head',
-        '같은 번호의 헤드 또는 층',
-        [0, 1, 2, 3].map((h) => option(h, '헤드·층 ' + (h + 1), head)).join(''),
+        t('같은 번호의 헤드 또는 층', 'Use the same head or layer number'),
+        [0, 1, 2, 3].map((h) => option(h, t('헤드·층 ', 'Head/layer ') + (h + 1), head)).join(''),
       )
     : ''
   const qwen = pair.includes('gdn') && pair.includes('qsa')
   const presets = [
-    ['gdn/qsa', 'Qwen4 · GDN과 QSA'],
-    ['mha/gqa', 'KV 공유 · MHA와 GQA'],
-    ['self/flash', '타일 연산 · Self와 Flash'],
+    ['gdn/qsa', t('Qwen4 · GDN과 QSA', 'Qwen4 · GDN vs QSA')],
+    ['mha/gqa', t('KV 공유 · MHA와 GQA', 'KV sharing · MHA vs GQA')],
+    ['self/flash', t('타일 연산 · Self와 Flash', 'Tiling · Self vs Flash')],
   ]
-  main.innerHTML = `<div class="heading compare-title"><h1>기법 비교</h1><div class="selectors">${heads}${samplePicker()}</div></div>
+  main.innerHTML = `<div class="heading compare-title"><h1>${t('기법 비교', 'Compare methods')}</h1><div class="selectors">${heads}${samplePicker()}</div></div>
     <div class="presets">${presets.map(([ids, label]) => `<a href="#compare/${ids}" ${ids === pair.join('/') ? 'aria-current="true"' : ''}>${label}</a>`).join('')}</div>
-    ${qwen ? layerMap(link('qwen4', '모델 카드', 'paper-name')) : ''}
-    <div class="compare-player">${player(compareSteps)}
+    ${qwen ? layerMap(link('qwen4', t('모델 카드', 'Model card'), 'paper-name')) : ''}
+    <div class="compare-player">${player(compareSteps())}
       <div class="readout"><div><span id="contrast" aria-live="polite"></span>
-        <div id="pairedMask" role="group" aria-label="질문이 참조하는 위치"></div></div>
+        <div id="pairedMask" role="group" aria-label="${t('질문이 참조하는 위치', 'Positions read by the query')}"></div></div>
         <div id="positions" class="choose-row"></div></div>
     </div>
     <div class="two">${pair
       .map((id, n) => {
         const m = byId(id)
-        const spec = id === 'gdn' ? 'Q·K 16헤드 / V 32헤드 · 128차원' : 'Q 16헤드 / KV 2헤드 · 256차원'
+        const spec =
+          id === 'gdn'
+            ? t('Q·K 16헤드 / V 32헤드 · 128차원', '16 Q/K heads / 32 V heads · 128D')
+            : t('Q 16헤드 / KV 2헤드 · 256차원', '16 Q heads / 2 KV heads · 256D')
         return `<section class="comparison ${qwen ? id : ''}" aria-label="${m.title}">
-        <div class="pick"><b>${n ? 'B' : 'A'}</b>${select('pick' + n, (n ? '오른쪽' : '왼쪽') + ' 기법', pick(id))}</div>
+        <div class="pick"><b>${n ? 'B' : 'A'}</b>${select('pick' + n, (n ? t('오른쪽', 'Right') : t('왼쪽', 'Left')) + t(' 기법', ' method'), pick(id))}</div>
         ${qwen ? `<span class="spec">Qwen4 · ${spec}</span>` : ''}
         <div class="scene"></div>
         <strong class="output-value"></strong><p class="compare-note"></p>
-        <details><summary>특징과 한계 ${icon('down', 15)}</summary><p>${m.summary} ${m.limit}</p></details>
-        <a class="outline" href="#${m.id}">시각화와 수식 열기 ${icon('arrow', 16)}</a>
+        <details><summary>${t('특징과 한계', 'Features and limitations')} ${icon('down', 15)}</summary><p>${m.summary} ${m.limit}</p></details>
+        <a class="outline" href="#${m.id}">${t('시각화와 수식 열기', 'Explore graph and math')} ${icon('arrow', 16)}</a>
       </section>`
       })
       .join('')}</div>
-    <p class="footnote">두 기법에 같은 예문과 위치 번호를 적용합니다. 구조도는 대표 경로를 보여 줍니다. 계수는 음수가 될 수 있고, 행렬의 진하기는 각각의 최댓값 기준입니다. 압축과 기억을 거친 참조도 포함합니다.${qwen ? ' 층 배치와 차원은 Qwen4 사양이며, 예제는 각 층의 학습된 가중치를 사용하지 않습니다.' : ''}</p>`
+    <p class="footnote">${t('두 기법에 같은 예문과 위치 번호를 적용합니다. 구조도는 대표 경로를 보여 줍니다. 계수는 음수가 될 수 있고, 행렬의 진하기는 각각의 최댓값 기준입니다. 압축과 기억을 거친 참조도 포함합니다.', 'Both methods use the same example and position indices. Diagrams show representative paths. Coefficients can be negative. Each matrix uses its own maximum for shading and includes paths through compression and memory.')}${qwen ? t(' 층 배치와 차원은 Qwen4 사양이며, 예제는 각 층의 학습된 가중치를 사용하지 않습니다.', ' Layer order and dimensions follow the Qwen4 specification. The example uses illustrative weights.') : ''}</p>`
+  if (layer !== null) showLayer()
   update()
+}
+
+function showLayer() {
+  $$('[data-layer]').forEach((el, i) => el.setAttribute('aria-pressed', i === layer))
+  $('#layerLabel').textContent = $$('[data-layer]')[layer].title + ' ·'
 }
 
 function updateComparison() {
@@ -295,7 +339,7 @@ function updateComparison() {
       : models[0].targets
           .map(
             (w, i) =>
-              `<button data-query="${i}" aria-label="${i + 1}번 질문" aria-pressed="${i === query}">${same ? w : i + 1 + '번'}</button>`,
+              `<button data-query="${i}" aria-label="${t(`${i + 1}번 질문`, `Query ${i + 1}`)}" aria-pressed="${i === query}">${same ? w : i + 1 + t('번', '')}</button>`,
           )
           .join('')
   $$('.comparison').forEach((panel, n) => {
@@ -311,55 +355,58 @@ function updateComparison() {
   if (index >= 0) parent.querySelectorAll('button')[index]?.focus({ preventScroll: true })
 }
 const searchFilters = () =>
-  `<label class="search">${icon('search')}<input type="search" id="term" placeholder="기법, 논문, 저자, 모델 검색" aria-label="기법, 논문, 저자, 모델 검색"></label>
-  ${select('category', '분류 선택', option(-1, '모든 분류', -1) + groups.map((g, i) => option(i, g.name, -1)).join(''))}`
+  `<label class="search">${icon('search')}<input type="search" id="term" placeholder="${t('기법, 논문, 저자, 모델 검색', 'Methods, papers, authors, models')}" aria-label="${t('기법, 논문, 저자, 모델 검색', 'Search methods, papers, authors or models')}"></label>
+  ${select('category', t('분류 선택', 'Choose category'), option(-1, t('모든 분류', 'All categories'), -1) + groups.map((g, i) => option(i, g.name, -1)).join(''))}`
 
-function gallery() {
-  pinned = null
-  main.innerHTML = `<div class="heading"><div><h1>어텐션 한눈에 보기</h1>
-    <p id="galleryIntro">주황색은 핵심 연산입니다. 카드에서 비교 아이콘을 눌러 두 기법을 함께 재생하세요.</p></div>
-    <a class="quick-pair" href="#compare/gdn/qsa">${icon('layers', 17)}Qwen4 · GDN과 QSA 비교 ${icon('arrow', 15)}</a></div>
+function gallery(patterns) {
+  main.innerHTML = `<div class="heading"><div><h1>${t('어텐션 한눈에 보기', 'Attention gallery')}</h1>
+    <p id="galleryIntro">${t('주황색은 핵심 연산입니다. 카드에서 비교 아이콘을 눌러 두 기법을 함께 재생하세요.', 'Orange marks the key operation. Select the compare icon on two cards to step through them together.')}</p></div>
+    <a class="quick-pair" href="#compare/gdn/qsa">${icon('layers', 17)}${t('Qwen4 · GDN과 QSA 비교', 'Qwen4 · Compare GDN and QSA')} ${icon('arrow', 15)}</a></div>
     <div class="filters">${searchFilters()}${samplePicker()}</div>
     <div class="gallery-key"><strong id="total" aria-live="polite"></strong>
-      <span class="structure-key"><i class="input"></i>입력·질문 <i class="memory"></i>키·값·기억 <i class="key-op"></i>핵심 연산 <i class="output"></i>출력</span>
-      <span class="matrix-key"><i class="positive"></i>양수 <i class="negative"></i>음수 · 진하기는 기법별 최댓값 기준</span>
-      <span class="mask-key"><b>-</b>참조 안 함</span>
-      <label><input type="checkbox" id="patterns">행렬만 보기</label>
+      <span class="structure-key"><span><i class="input"></i>${t('입력·질문', 'Input / query')}</span> <span><i class="memory"></i>${t('키·값·기억', 'Key / value / memory')}</span> <span><i class="key-op"></i>${t('핵심 연산', 'Key operation')}</span> <span><i class="output"></i>${t('출력', 'Output')}</span></span>
+      <span class="matrix-key"><span><i class="positive"></i>${t('양수', 'Positive')}</span> <span><i class="negative"></i>${t('음수', 'Negative')}</span> ${t('진하기는 기법별 최댓값 기준', 'Each method uses its own scale')}</span>
+      <span class="mask-key"><b>-</b>${t('참조 안 함', 'Excluded')}</span>
+      <label><input type="checkbox" id="patterns">${t('행렬만 보기', 'Matrices only')}</label>
     </div>
     <div id="galleryList"></div>
     <div id="pinned" role="status" hidden></div>
     <dialog id="diagramZoom" aria-labelledby="zoomTitle"></dialog>
-    <p class="footnote">구조도는 핵심 경로를 단순화한 예시입니다. 계산 화면에서는 한 번에 한 헤드 또는 층을 봅니다. 행렬과 참조 수는 첫 번째 헤드 또는 층 기준이며, 압축과 기억을 거친 경로도 포함하므로 실제 연산량과 다릅니다.</p>`
+    <p class="footnote">${t('구조도는 핵심 경로를 단순화한 예시입니다. 계산 화면에서는 한 번에 한 헤드 또는 층을 봅니다. 행렬과 참조 수는 첫 번째 헤드 또는 층 기준이며, 압축과 기억을 거친 경로도 포함하므로 실제 연산량과 다릅니다.', 'Diagrams simplify the main paths. The lab shows one head or layer at a time. Matrices and pair counts use the first head or layer and include indirect paths through compression and memory. They do not measure computational cost.')}</p>`
   const intro = $('#galleryIntro')
   const description = intro.textContent
-  $('#patterns').onchange = (e) => {
-    intro.textContent = e.target.checked
-      ? '행은 질문, 열은 참조할 위치입니다. 같은 예문에서 첫 번째 헤드 또는 층을 비교하세요.'
+  $('#patterns').checked = patterns
+  $('#patterns').onchange = () => {
+    intro.textContent = $('#patterns').checked
+      ? t(
+          '행은 질문, 열은 참조할 위치입니다. 같은 예문에서 첫 번째 헤드 또는 층을 비교하세요.',
+          'Rows are queries and columns are keys. Compare the first head or layer on the same sentence.',
+        )
       : description
   }
-  filterGallery()
+  $('#patterns').onchange()
 }
 function markPinned() {
   const box = $('#pinned')
   box.hidden = !pinned
   box.innerHTML = pinned
-    ? `<strong>A · ${byId(pinned).title}</strong>비교할 두 번째 기법을 선택하세요.${button('unpin', '선택 취소', 'close')}`
+    ? `<strong>A · ${byId(pinned).title}</strong>${t('비교할 두 번째 기법을 선택하세요.', 'Choose a second method to compare.')}${button('unpin', t('선택 취소', 'Clear selection'), 'close')}`
     : ''
   $$('[data-pin]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.pin === pinned))
 }
 function enlargeDiagram(id) {
   const m = byId(id)
   const dialog = $('#diagramZoom')
-  dialog.innerHTML = `<form method="dialog"><button aria-label="닫기" class="icon">${icon('close')}</button></form>
+  dialog.innerHTML = `<form method="dialog"><button aria-label="${t('닫기', 'Close')}" class="icon">${icon('close')}</button></form>
     <h2 id="zoomTitle">${m.title}</h2>
     ${architecture(m, calculate(id, sample), 'zoom')}
     <p>${m.detail}</p>
-    <a class="outline" href="#${id}">계산 살펴보기 ${icon('arrow', 16)}</a>`
+    <a class="outline" href="#${id}">${t('계산 살펴보기', 'Explore calculation')} ${icon('arrow', 16)}</a>`
   dialog.showModal()
 }
 function filterGallery() {
   const data = filtered()
-  $('#total').textContent = data.length + '개 기법'
+  $('#total').textContent = methodCount(data.length)
   $('#galleryList').innerHTML =
     groups
       .map((g, i) => {
@@ -368,16 +415,16 @@ function filterGallery() {
         return `<section><h2>${g.name} <small>${members.length}</small></h2>
       <div class="cards">${members.map((m) => galleryCard(m, calculate(m.id, sample))).join('')}</div></section>`
       })
-      .join('') || '<p class="empty">조건에 맞는 기법이 없습니다.</p>'
+      .join('') ||
+    t('<p class="empty">조건에 맞는 기법이 없습니다.</p>', '<p class="empty">No matching methods.</p>')
   markPinned()
 }
 function library() {
-  main.innerHTML = `<div class="heading"><div><h1>논문·모델</h1><p>대표 논문과 적용 사례를 기법별로 연결했습니다. 연구 표시는 논문에서 실험한 사례입니다.</p></div>
-    <button class="outline" id="download">${icon('download')}CSV 저장</button></div>
+  main.innerHTML = `<div class="heading"><div><h1>${t('논문·모델', 'Papers and models')}</h1><p>${t('대표 논문과 적용 사례를 기법별로 연결했습니다. 연구 표시는 논문에서 실험한 사례입니다.', 'Find the reference paper and examples for each method. “Study” marks experiments reported in a paper.')}</p></div>
+    <button class="outline" id="download">${icon('download')}${t('CSV 저장', 'Save CSV')}</button></div>
     <div class="filters">${searchFilters()}
-    ${select('order', '정렬', option('new', '최신순', 'new') + option('old', '오래된 순', 'new'))}</div>
+    ${select('order', t('정렬', 'Sort'), option('new', t('최신순', 'Newest first'), 'new') + option('old', t('오래된 순', 'Oldest first'), 'new'))}</div>
     <p id="results"></p><div id="papers"></div>`
-  filterLibrary()
 }
 function filtered() {
   const group = +$('#category').value
@@ -391,7 +438,13 @@ function filtered() {
 }
 function filterLibrary() {
   const data = filtered()
-  $('#results').textContent = '총 ' + data.length + '개 기법 · 연도는 대표 논문의 첫 공개 기준입니다.'
+  $('#results').textContent =
+    t('총 ', '') +
+    methodCount(data.length) +
+    t(
+      ' · 연도는 대표 논문의 첫 공개 기준입니다.',
+      ' · Years refer to the first release of each reference paper.',
+    )
   $('#papers').innerHTML =
     data
       .map(
@@ -401,24 +454,25 @@ function filterLibrary() {
     <div>${link(m.source, sources[m.source][0], 'paper-name')}<small>${sources[m.source][1]} · ${m.year}</small></div>
     <div class="examples">${examples(m)}</div></article>`,
       )
-      .join('') || '<p class="empty">조건에 맞는 논문이 없습니다.</p>'
+      .join('') ||
+    t('<p class="empty">조건에 맞는 논문이 없습니다.</p>', '<p class="empty">No matching papers.</p>')
   $('#download').disabled = !data.length
 }
 function download() {
   const rows = [
     [
-      '분류',
-      '기법',
-      '다른 이름',
-      '설명',
-      '원리',
-      '한계',
-      '연도',
-      '대표 논문',
-      '출처',
-      '사례',
-      '구분',
-      '근거',
+      t('분류', 'Category'),
+      t('기법', 'Method'),
+      t('다른 이름', 'Aliases'),
+      t('설명', 'Summary'),
+      t('원리', 'Mechanism'),
+      t('한계', 'Limitations'),
+      t('연도', 'Year'),
+      t('대표 논문', 'Reference paper'),
+      t('출처', 'Source'),
+      t('사례', 'Example'),
+      t('구분', 'Type'),
+      t('근거', 'Evidence'),
     ],
   ]
   for (const m of filtered())
@@ -434,7 +488,7 @@ function download() {
         sources[m.source][0],
         paperUrl(m.source),
         e.name,
-        e.study ? '연구' : '모델·시스템',
+        e.study ? t('연구', 'Study') : t('모델·시스템', 'Model or system'),
         paperUrl(e.ref || m.source),
       ])
   const csv = rows.map((r) => r.map((v) => '"' + v.replaceAll('"', '""') + '"').join(',')).join('\r\n')
@@ -449,6 +503,7 @@ function route() {
   stop()
   document.body.classList.remove('drawer', 'expanded')
   const [id, left, right] = location.hash.slice(1).split('/')
+  pinned = null
   page = ['compare', 'library', 'gallery'].includes(id) ? id : 'lab'
   if (page === 'lab') {
     method = byId(id)
@@ -459,14 +514,6 @@ function route() {
     if (!matches(method, $('#search').value)) $('#search').value = ''
     filterNav()
   }
-  for (const a of $$('nav a, #list a')) {
-    const active = a.id ? a.id === page + 'Nav' : a.dataset.method === method.id && page === 'lab'
-    if (active) a.setAttribute('aria-current', 'page')
-    else a.removeAttribute('aria-current')
-  }
-  document.title = (page === 'lab' ? method.title : $('#' + page + 'Nav').textContent) + ' · Attention Lab'
-  if (page === 'lab') openLab()
-  if (page === 'gallery') gallery()
   if (page === 'compare') {
     const explicit = byId(left).id === left && byId(right).id === right
     pair = explicit ? [left, right] : [method.id, method.id === 'self' ? 'causal' : 'self']
@@ -474,32 +521,113 @@ function route() {
     if (explicit) head = 0
     query = initialQuery(pair[0])
     layer = focus = null
-    compare()
   }
-  if (page === 'library') library()
+  renderPage()
   window.scrollTo(0, 0)
   const active = $('#list [aria-current]')
   if (active) active.scrollIntoView({ block: 'nearest' })
+}
+function renderPage({ term = '', category = -1, order = 'new', patterns = false } = {}) {
+  for (const a of $$('nav a, #list a')) {
+    const active = a.id ? a.id === page + 'Nav' : a.dataset.method === method.id && page === 'lab'
+    if (active) a.setAttribute('aria-current', 'page')
+    else a.removeAttribute('aria-current')
+  }
+  document.title = (page === 'lab' ? method.title : $('#' + page + 'Nav').textContent) + ' · Attention Lab'
+  if (page === 'lab') openLab()
+  if (page === 'compare') compare()
+  if (page === 'gallery' || page === 'library') {
+    if (page === 'gallery') gallery(patterns)
+    else library()
+    $('#term').value = term
+    $('#category').value = category
+    if (page === 'gallery') filterGallery()
+    else {
+      $('#order').value = order
+      filterLibrary()
+    }
+  }
 }
 function toggleExpand() {
   const expanded = document.body.classList.toggle('expanded')
   const b = $('#expand')
   b.innerHTML = icon(expanded ? 'shrink' : 'expand')
-  b.title = expanded ? '확대 닫기' : '확대 보기'
+  b.title = expanded ? t('확대 닫기', 'Exit expanded view') : t('확대 보기', 'Expand')
   b.setAttribute('aria-label', b.title)
   window.scrollTo(0, 0)
 }
 function theme(light) {
   document.documentElement.classList.toggle('light', light)
   $('#theme').innerHTML = icon(light ? 'moon' : 'sun', 20)
-  $('#theme').setAttribute('aria-label', light ? '어두운 테마로 전환' : '밝은 테마로 전환')
+  $('#theme').setAttribute(
+    'aria-label',
+    light ? t('어두운 테마로 전환', 'Switch to dark theme') : t('밝은 테마로 전환', 'Switch to light theme'),
+  )
 }
+// Keep the original text nodes so changing language leaves icons and listeners intact.
+const labels = $$('[data-en]').map((el) => [el.firstChild, el.textContent, el.dataset.en])
+const accessibleNames = $$('[data-en-label]').map((el) => [
+  el,
+  el.getAttribute('aria-label'),
+  el.dataset.enLabel,
+])
+const description = $('meta[name="description"]')
+const koDescription = description.content
+const picker = $('#language')
+let storage
+try {
+  storage = window.localStorage
+} catch {
+  // The interface also works when browser storage is blocked.
+}
+const saved = storage?.getItem('attention-lab.language')
+picker.value = saved === 'ko' || saved === 'en' ? saved : 'auto'
+
+function applyLanguage() {
+  setLanguage(resolveLanguage(picker.value, navigator.languages, navigator.language))
+  document.documentElement.lang = language
+  description.content = t(
+    koDescription,
+    'Explore attention from self-attention to sparse and linear methods. Trace token connections and weights step by step and compare papers and models.',
+  )
+  for (const [node, ko, en] of labels) node.textContent = t(ko, en)
+  for (const [el, ko, en] of accessibleNames) el.setAttribute('aria-label', t(ko, en))
+  $('#locale').textContent = language.toUpperCase()
+  $('#search').placeholder = t('기법 검색', 'Search methods')
+  const catalog = t(korean, english)
+  groups = catalog.groups
+  methods = catalog.methods
+  notes = catalog.notes
+  method = byId(method.id)
+  $('#list').innerHTML = groupsMarkup()
+  filterNav()
+  theme(document.documentElement.classList.contains('light'))
+}
+function changeLanguage() {
+  const open = $$('main details').map((el) => el.open)
+  applyLanguage()
+  renderPage({
+    term: $('#term')?.value,
+    category: $('#category')?.value,
+    patterns: $('#patterns')?.checked,
+    order: $('#order')?.value,
+  })
+  $$('main details').forEach((el, i) => (el.open = open[i]))
+}
+picker.onchange = () => {
+  changeLanguage()
+  if (picker.value === 'auto') storage?.removeItem('attention-lab.language')
+  else storage?.setItem('attention-lab.language', picker.value)
+}
+window.addEventListener('languagechange', () => {
+  if (picker.value === 'auto') changeLanguage()
+})
 $$('[data-icon]').forEach((el) => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)))
-theme(localStorage.theme === 'light')
+theme(storage?.theme === 'light')
 $('#theme').onclick = () => {
   const light = !document.documentElement.classList.contains('light')
   theme(light)
-  localStorage.theme = light ? 'light' : 'dark'
+  storage?.setItem('theme', light ? 'light' : 'dark')
 }
 $('#menu').onclick = () => {
   document.body.classList.add('drawer')
@@ -549,8 +677,7 @@ main.addEventListener('click', (e) => {
     layer = +d.layer
     stage = 2
     focus = null
-    $$('[data-layer]').forEach((el, i) => el.setAttribute('aria-pressed', i === layer))
-    $('#layerLabel').textContent = b.title + ' ·'
+    showLayer()
   }
   if (d.head) {
     head = +d.head
@@ -644,4 +771,6 @@ document.addEventListener('keydown', (e) => {
   }
 })
 window.addEventListener('hashchange', route)
+applyLanguage()
+document.body.hidden = false
 route()
