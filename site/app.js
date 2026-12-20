@@ -1,6 +1,6 @@
 import { language, resolveLanguage, setLanguage, t } from './language.js'
 import { englishCatalog } from './english.js'
-import { initialTrial, lessonPage, lessonView, topics, topicsFor } from './learn.js'
+import { initialTrial, lessonPage, lessonTitle, lessonView, topics, topicsFor } from './learn.js'
 import { groups as koGroups, methods as koMethods, sources } from './catalog.js'
 import { notes as koNotes } from './notes.js'
 import { pythonExample } from './examples.js'
@@ -193,7 +193,7 @@ function openLab() {
   const lessons = topicsFor(method.id)
   main.innerHTML = `<div class="heading"><div><div class="title"><h1>${method.title}</h1><span class="year">${method.year}</span></div>
     <p>${method.summary}</p>
-    ${lessons.length ? `<div class="lesson-links">${icon('bulb', 16)} ${t('질문 실험', 'Questions')}
+    ${lessons.length ? `<div class="lesson-links">${icon('bulb', 16)} ${t('기본 개념', 'Basic concepts')}
       ${lessons.map((item) => `<a href="#learn/${item.id}">${t(...item.name)}</a>`).join('')}</div>` : ''}
     </div><div class="study-links">
       <button id="toStudy" class="outline">${t('수식·코드', 'Math & code')} ${icon('down', 15)}</button>
@@ -640,7 +640,7 @@ function renderPage({ term = '', category = -1, order = page === 'gallery' ? 'gr
   if (page === 'lab') openLab()
   if (page === 'learn') {
     main.innerHTML = lessonPage(topic, samplePicker())
-    document.title = t(...topic.question) + ' · Attention Lab'
+    document.title = `${t(...lessonTitle)}: ${t(...topic.question)}`
     $('#lesson').innerHTML = lessonView(topic, sample, trial)
   }
   if (page === 'compare') compare()

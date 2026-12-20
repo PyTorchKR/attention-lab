@@ -340,8 +340,10 @@ function composition({ sample, i, layout, rope, local }) {
     'The standalone FlashAttention lab reads the full sentence. Here both implementations use the selected causal mask for a like-for-like comparison.')}</p>`
 }
 
+export const lessonTitle = ['어텐션 기본 개념', 'Attention basics']
+
 export function lessonPage(topic, samplePicker) {
-  return `<div class="heading"><h1>${t('질문으로 배우는 어텐션', 'Attention questions')}</h1>${samplePicker}</div>
+  return `<div class="heading"><h1>${t(...lessonTitle)}</h1>${samplePicker}</div>
     <div class="lessons">${topics.map((item, index) =>
       `<a href="#learn/${item.id}" ${item === topic ? 'aria-current="page"' : ''} title="${t(...item.question)}">
         <span>0${index + 1}</span>${t(...item.name)}</a>`).join('')}</div>
@@ -364,5 +366,5 @@ export function lessonView(topic, sample, state) {
       'These examples use hand-picked vectors. Numbers are rounded only for display.')}</p>
     <div class="presets"><strong>${t('단계별 계산', 'Step by step')}</strong>
       ${related.map((m) => `<a href="#${m.id}">${m.title} ${icon('arrow', 14)}</a>`).join('')}</div>
-    <div class="trial-papers"><strong>${t('원문 근거', 'Papers')}</strong>${papers.join('')}</div>`
+    <div class="trial-papers"><strong>${t('더 알아보기', 'Learn more')}</strong>${papers.join('')}</div>`
 }
