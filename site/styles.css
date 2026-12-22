@@ -369,6 +369,31 @@ main {
   margin-left: var(--sidebar);
   padding: 34px var(--pad) 48px;
 }
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-left: var(--sidebar);
+  padding: 14px var(--pad);
+  border-top: 1px solid var(--edge);
+  color: var(--dim);
+  font-size: 14px;
+}
+.site-footer :is(.logo-light, .logo-dark) {
+  object-fit: contain;
+}
+.site-footer .logo-light,
+.light .site-footer .logo-dark {
+  display: none;
+}
+.light .site-footer .logo-light {
+  display: block;
+}
+.site-footer a:hover {
+  color: var(--accent);
+}
 .heading {
   display: flex;
   justify-content: space-between;
@@ -1104,7 +1129,7 @@ dialog p + p {
   margin-top: 22px;
   line-height: 2.4;
 }
-.expanded :is(header, aside, .heading, .further, .implementation, .footnote) {
+.expanded :is(header, aside, .heading, .further, .implementation, .footnote, .site-footer) {
   display: none;
 }
 .expanded main {
