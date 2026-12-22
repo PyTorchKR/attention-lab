@@ -205,6 +205,23 @@ test('self-attention agrees with a direct dot product and normalized weighted su
     [0, 1].map((d) => sum(values.map((v, i) => v[d] * exp[i])) / sum(exp)),
   )
 })
+test('top-k masks by rank while sparse transforms keep all scores and can return exact zeros', () => {
+  const dense = calculate('self').rows
+  const top = calculate('topk').rows
+  for (const [i, { scores }] of dense.entries()) {
+    const best = scores.map((_, j) => j).sort((a, b) => scores[b] - scores[a]).slice(0, 2)
+    assert.deepEqual(top[i].visible, scores.map((_, j) => best.includes(j)))
+    approxVec(best.map((j) => top[i].weights[j]), softmax(best.map((j) => scores[j])))
+  }
+  for (const [id, power] of [['sparsemax', 1], ['entmax', 2]]) {
+    const { scores, weights, visible } = calculate(id).rows[2]
+    assert.deepEqual(scores, dense[2].scores)
+    assert.ok(visible.every(Boolean) && weights.includes(0))
+    const threshold = scores[1] / power - weights[1] ** (1 / power)
+    approxVec(weights, scores.map((s) => Math.max(0, s / power - threshold) ** power))
+    close(sum(weights), 1)
+  }
+})
 test('head sharing changes only the intended K/V groups', () => {
   const heads = (id) => [0, 1, 2, 3].map((h) => calculate(id, 0, h))
   for (const [id, n] of [
@@ -315,6 +332,9 @@ test('all methods, samples, heads, rows and five stages render with valid number
               'cross',
               'global',
               'bigbird',
+              'topk',
+              'sparsemax',
+              'entmax',
               'lsh',
               'routing',
               'relative',

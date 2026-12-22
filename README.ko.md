@@ -1,6 +1,6 @@
 # Attention Lab
 
-[English](README.md) · [실험실 열기](https://attention-lab.pytorch.kr/) · [기법 80개](#전체-기법-80개) · [로컬 실행](#로컬-실행)
+[English](README.md) · [실험실 열기](https://attention-lab.pytorch.kr/) · [기법 83개](#전체-기법-83개) · [로컬 실행](#로컬-실행) · [오프라인 학습서(PDF)](site/attention-lab-ko.pdf)
 
 문장에서 단어 하나를 골라 보세요. 두 벡터의 내적부터 값 벡터의 가중합까지, 어텐션이 그 단어의 출력을 계산하는 과정을 따라갈 수 있습니다. 상단 지구본 메뉴에서 한국어나 영어를 선택해도 선택한 토큰과 계산 단계가 유지됩니다.
 
@@ -38,7 +38,7 @@ Attention Lab은 Sebastian Raschka의 [LLM Architecture Gallery](https://sebasti
 
 ![헤드와 KV 공유로 필터링한 논문·모델 목록에 MQA, GQA, MLA의 대표 논문과 적용 사례가 보입니다.](docs/screenshots/papers-ko.png)
 
-## 전체 기법 80개
+## 전체 기법 83개
 
 기법 이름을 누르면 계산 예제가 열립니다. [목록](site/catalog.js)에는 위치 표현, 캐시 관리, 연산 방식처럼 함께 쓸 수 있는 기법도 포함했습니다. 예제는 토큰 6개와 직접 정한 벡터로 계산 원리를 보여 줍니다. 학습된 모델의 내부 값이나 하드웨어 성능을 측정하지 않습니다.
 
@@ -72,8 +72,9 @@ Attention Lab은 Sebastian Raschka의 [LLM Architecture Gallery](https://sebasti
 [DuoAttention](https://attention-lab.pytorch.kr/#duo) ·
 [Shifted Short Attention](https://attention-lab.pytorch.kr/#shift)
 
-### 동적 희소 선택 (14)
+### 동적 희소 선택 (15)
 
+[Top-k Attention](https://attention-lab.pytorch.kr/#topk) ·
 [LSH Attention](https://attention-lab.pytorch.kr/#lsh) ·
 [Routing Attention](https://attention-lab.pytorch.kr/#routing) ·
 [Landmark Attention](https://attention-lab.pytorch.kr/#landmark) ·
@@ -109,7 +110,7 @@ Attention Lab은 Sebastian Raschka의 [LLM Architecture Gallery](https://sebasti
 [Log-Linear Attention](https://attention-lab.pytorch.kr/#loglinear) ·
 [Sparse Delta Memory (SDM)](https://attention-lab.pytorch.kr/#sdm)
 
-### 위치와 점수 변형 (14)
+### 위치와 점수 변형 (16)
 
 [Relative Position Attention](https://attention-lab.pytorch.kr/#relative) ·
 [Relative Position Bias](https://attention-lab.pytorch.kr/#bucket) ·
@@ -118,6 +119,8 @@ Attention Lab은 Sebastian Raschka의 [LLM Architecture Gallery](https://sebasti
 [ALiBi](https://attention-lab.pytorch.kr/#alibi) ·
 [Query-Key Normalization (QKNorm)](https://attention-lab.pytorch.kr/#qknorm) ·
 [Forgetting Attention (FoX)](https://attention-lab.pytorch.kr/#fox) ·
+[Sparsemax Attention](https://attention-lab.pytorch.kr/#sparsemax) ·
+[1.5-Entmax Attention](https://attention-lab.pytorch.kr/#entmax) ·
 [Sigmoid Attention](https://attention-lab.pytorch.kr/#sigmoid) ·
 [Differential Attention (DIFF)](https://attention-lab.pytorch.kr/#diff) ·
 [Gated Attention](https://attention-lab.pytorch.kr/#gated) ·

@@ -45,6 +45,17 @@ top = old[np.argsort(-c[old], kind="stable")[:1]]
 out = read(np.r_[top, recent])`
 const rotary = `Q, K = rotate(Q, j * 0.5), rotate(K, j * 0.5)`
 const scores = 's = K @ q / np.sqrt(2)'
+const sparseWeights = (power) => `${scores}
+z = s / ${power}
+lo, hi = z.max() - 1, z.max()
+for _ in range(50):
+    t = (lo + hi) / 2
+    if (np.maximum(z - t, 0) ** ${power}).sum() > 1:
+        lo = t
+    else:
+        hi = t
+w = np.maximum(z - hi, 0) ** ${power}
+out = w @ V`
 const code = {
   self: `scores = Q @ K.T / np.sqrt(K.shape[1])
 out = softmax(scores[i]) @ V`,
@@ -99,6 +110,9 @@ out = read(past[(r < 2) | (r % 2 == 0)])`,
 out = read(past if h % 2 else stream)`,
   shift: `block = (past + h % 2) // 2
 out = read(past[block == block[i]])`,
+  topk: `${scores}
+idx = np.argsort(-s, kind="stable")[:2]
+out = softmax(s[idx]) @ V[idx]`,
   lsh: `q = K[i]
 bucket = K.sum(1) > 0.5
 out = read(j[bucket == bucket[i]])`,
@@ -230,6 +244,8 @@ out = softmax(scores) @ V`,
 log_f = np.log(sigmoid(K[past, 0]))
 prefix = np.cumsum(log_f)
 out = softmax(s[past] + prefix[i] - prefix) @ V[past]`,
+  sparsemax: sparseWeights(1),
+  entmax: sparseWeights(2),
   sigmoid: `${scores}
 w = sigmoid(s - np.log(len(K)))
 out = w @ V`,

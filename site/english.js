@@ -184,6 +184,13 @@ const english = {
     finding:
       'LongLoRA reduced fine-tuning costs enough to extend Llama 2 7B from 4K to 100K context on eight A100 GPUs. Full attention remains available at inference.',
   },
+  topk: {
+    alias: 'Top-k selection',
+    summary: 'Keep the k highest scoring keys for each query.',
+    detail: 'Here only the best two of six scores enter softmax. Even if the second and third scores nearly tie, the third value contributes nothing.',
+    limit: 'Exact ranking still compares every key. The paper also chunks queries to reduce peak memory.',
+    finding: 'The authors tested top-k attention on Long Range Arena and also applied it to feed-forward layers by treating them as attention.',
+  },
   lsh: {
     alias: 'Hash buckets',
     summary: 'Group vectors that point in similar directions and compare them locally.',
@@ -516,6 +523,20 @@ const english = {
     limit: 'A useful key that gets suppressed receives little weight after softmax.',
     finding:
       'FoX outperformed the baseline Transformer on long-context language modeling and length extrapolation and performed similarly on long-context applications.',
+  },
+  sparsemax: {
+    alias: 'Sparse simplex projection',
+    summary: 'Subtract a common threshold from the scores and clip negative results to zero.',
+    detail: 'Each row gets a threshold that makes its weights sum to one. If the best score leads by at least one, a single key gets all the weight.',
+    limit: 'A small change below the threshold leaves the weight at zero, so no gradient flows through that score.',
+    finding: 'The authors compared sparsemax, softmax and independent logistic attention on the SNLI natural language inference task.',
+  },
+  entmax: {
+    alias: 'Entmax with alpha = 1.5',
+    summary: 'Halve each score and square the part above a shared threshold.',
+    detail: 'Choose the threshold so the squared terms sum to one. Compare the number of surviving keys with Sparsemax on the same scores.',
+    limit: 'This example uses bisection, which reads each row of scores repeatedly.',
+    finding: 'The paper studied sparse attention and sparse output distributions separately in machine translation and morphological inflection.',
   },
   sigmoid: {
     alias: 'Sigmoid gating',

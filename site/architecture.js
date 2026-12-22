@@ -654,6 +654,21 @@ function layout(model) {
         t('log 망각 게이트 합', 'Σ log forget gates'),
         t('내용 점수 + 누적 망각 항', 'Content score + cumulative log gate'),
       )
+    case 'topk':
+      return stack(
+        input(t('여섯 점수', 'Six scores')),
+        keyOp(t('상위 두 위치 선택', 'Select the two highest positions')),
+        t('두 점수에 softmax', 'Softmax over two scores'),
+        output(t('선택한 두 값의 가중합', 'Weighted sum of two values')),
+      )
+    case 'sparsemax':
+    case 'entmax':
+      return stack(
+        input(id === 'sparsemax' ? 's' : 's / 2'),
+        keyOp(t('합이 1이 되는 문턱값 t 찾기', 'Find t so weights sum to one')),
+        id === 'sparsemax' ? 'max(s - t, 0)' : 'max(s / 2 - t, 0)^2',
+        output(t('V 가중합', 'Weighted sum of V')),
+      )
     case 'sigmoid':
       return stack(
         input('QKᵀ / √d − log n'),

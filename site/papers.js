@@ -129,6 +129,12 @@ export const papers = {
     ko: 'LongLoRA의 알고리즘 1은 헤드의 절반에만 이 식을 적용합니다. 길이 G로 나누기 전에 반 구간을 옮기면 원래 서로 다른 그룹의 경계에 있던 단어들이 한 그룹에 들어갑니다.\n그림의 마지막 이동은 출력을 원래 토큰에 맞춥니다. 이 훈련 방식은 긴 문맥 미세 조정 비용을 줄이기 위한 것이며 추론에서는 전체 어텐션을 사용할 수 있습니다.',
     en: 'Algorithm 1 of LongLoRA applies this shift to half the heads. Rolling by half a group before partitioning into groups of size G puts tokens on opposite sides of an old boundary into the same group.\nThe final roll restores token alignment. This pattern reduces the cost of long-context fine-tuning while allowing full attention at inference.',
   },
+  topk: {
+    version: 1, page: 4, eq: '4',
+    math: 'O = activation(TopK(QKᵀ)) V',
+    ko: '각 행에서 점수가 높은 k개 위치를 고릅니다. 논문은 활성화 함수에 따라 여러 층에 이 연산을 적용합니다.\n예제에서는 내적을 차원의 제곱근으로 나누고 선택한 두 점수만 소프트맥스로 정규화합니다.',
+    en: 'Select the k largest scores per row. The paper varies the activation to apply this operation in different layers.\nHere we scale dot products by the square root of the dimension and apply softmax only to the two selected scores.',
+  },
   lsh: {
     version: 2, page: 4, eq: '4', figure: ['2', 4, 'figures/combined-attention-figs.png'],
     math: 'Pᵢ = {j | h(qᵢ) = h(kⱼ)}',
@@ -356,6 +362,18 @@ export const papers = {
     math: 'D_{ij} = Σ_{j < t ≤ i} log fₜ,   j ≤ i\nO = softmax(QKᵀ + D) V',
     ko: 'FoX는 토큰마다 0과 1 사이의 망각 게이트 f를 만듭니다. 과거 위치 j에서 현재 i까지 거친 게이트의 로그를 더해 점수에 반영합니다. 현재 칸에는 지나온 게이트가 없어 편향이 0입니다.\nsoftmax에서 지수를 취하면 로그의 합이 게이트의 곱이 됩니다. 작은 게이트 하나는 그 경계보다 앞선 모든 토큰의 상대적 비중을 함께 낮춥니다.',
     en: 'FoX predicts a forget gate f between zero and one at each token. The score for position j accumulates log gates crossed on the way to i. The current position crosses no gates and receives zero bias.\nExponentiation in softmax turns that sum into a product. One small gate reduces the relative influence of every token before its boundary.',
+  },
+  sparsemax: {
+    version: 1, page: 2, eq: '3',
+    math: 'sparsemax(z)_{i} = max(z_{i} - t, 0)',
+    ko: '점수 벡터와 유클리드 거리가 가장 가까운 확률 벡터를 찾습니다.\n모든 점수에서 같은 t를 빼고 0보다 작은 값은 버립니다. 남은 값의 합이 1이면 해를 찾은 것입니다.',
+    en: 'Find the probability vector closest to the scores in Euclidean distance.\nSubtract the same t from every score and clip at zero. The solution is the one whose entries sum to one.',
+  },
+  entmax: {
+    version: 1, page: 4, algorithm: '1',
+    math: 'p_{i} = max(z_{i} / 2 - t, 0)^{2}',
+    ko: '일반적인 엔트맥스 이분 탐색에서 지수를 결정하는 매개변수를 1.5로 고정했습니다.\n확률의 합이 1보다 크면 문턱값 t를 올리고 작으면 내립니다. 논문의 알고리즘 2는 이 경우에 쓸 수 있는 정렬 기반 해법입니다.',
+    en: 'Set alpha to 1.5 in the general entmax bisection algorithm.\nRaise t if the probabilities sum to more than one and lower it otherwise. Algorithm 2 gives a sorting-based solution for this case.',
   },
   sigmoid: {
     version: 2, page: 2, eq: '3', figure: ['2', 6, 'train_nll_softmax_vs_sigmoid_iclr_v7.svg'],

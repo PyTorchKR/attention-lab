@@ -1,6 +1,6 @@
 # Attention Lab
 
-[한국어](README.ko.md) · [Open the lab](https://attention-lab.pytorch.kr/) · [80 methods](#all-80-methods) · [Run locally](#run-locally)
+[한국어](README.ko.md) · [Open the lab](https://attention-lab.pytorch.kr/) · [83 methods](#all-83-methods) · [Run locally](#run-locally) · [Offline study guide (PDF)](site/attention-lab-en.pdf)
 
 Pick a word in a sentence and trace how attention builds its output, from the first dot product to the weighted sum. The globe menu switches between English and Korean while keeping your selection and calculation step.
 
@@ -38,7 +38,7 @@ Choose **Math & code** on a method page to find the source equation or algorithm
 
 ![Papers filtered to Heads and KV sharing, with references and model examples for MQA, GQA and MLA](docs/screenshots/papers-en.png)
 
-## All 80 methods
+## All 83 methods
 
 Each link opens a worked example. The [catalog](site/catalog.js) also covers techniques you can combine, such as position encodings, cache policies and execution strategies. The examples use six tokens and hand-picked vectors. They illustrate the calculations without running a trained model or benchmarking hardware.
 
@@ -72,8 +72,9 @@ Each link opens a worked example. The [catalog](site/catalog.js) also covers tec
 [DuoAttention](https://attention-lab.pytorch.kr/#duo) ·
 [Shifted Short Attention](https://attention-lab.pytorch.kr/#shift)
 
-### Dynamic sparse selection (14)
+### Dynamic sparse selection (15)
 
+[Top-k Attention](https://attention-lab.pytorch.kr/#topk) ·
 [LSH Attention](https://attention-lab.pytorch.kr/#lsh) ·
 [Routing Attention](https://attention-lab.pytorch.kr/#routing) ·
 [Landmark Attention](https://attention-lab.pytorch.kr/#landmark) ·
@@ -109,7 +110,7 @@ Each link opens a worked example. The [catalog](site/catalog.js) also covers tec
 [Log-Linear Attention](https://attention-lab.pytorch.kr/#loglinear) ·
 [Sparse Delta Memory (SDM)](https://attention-lab.pytorch.kr/#sdm)
 
-### Position and scoring (14)
+### Position and scoring (16)
 
 [Relative Position Attention](https://attention-lab.pytorch.kr/#relative) ·
 [Relative Position Bias](https://attention-lab.pytorch.kr/#bucket) ·
@@ -118,6 +119,8 @@ Each link opens a worked example. The [catalog](site/catalog.js) also covers tec
 [ALiBi](https://attention-lab.pytorch.kr/#alibi) ·
 [Query-Key Normalization (QKNorm)](https://attention-lab.pytorch.kr/#qknorm) ·
 [Forgetting Attention (FoX)](https://attention-lab.pytorch.kr/#fox) ·
+[Sparsemax Attention](https://attention-lab.pytorch.kr/#sparsemax) ·
+[1.5-Entmax Attention](https://attention-lab.pytorch.kr/#entmax) ·
 [Sigmoid Attention](https://attention-lab.pytorch.kr/#sigmoid) ·
 [Differential Attention (DIFF)](https://attention-lab.pytorch.kr/#diff) ·
 [Gated Attention](https://attention-lab.pytorch.kr/#gated) ·

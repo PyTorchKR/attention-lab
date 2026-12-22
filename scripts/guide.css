@@ -1,0 +1,39 @@
+@page { size: A4; margin: 0 }
+* { box-sizing: border-box }
+body { margin: 0; color: #192d46; font: 15px/1.48 Arial, "Apple SD Gothic Neo", sans-serif; word-break: keep-all }
+article { position: relative; width: 210mm; height: 296mm; padding: 12mm 15mm; break-after: page }
+header, footer, nav a, .result { display: flex; justify-content: space-between; align-items: center }
+header, footer { font-size: 14px; color: #465c74 }
+header { border-bottom: 2px solid #193351; padding-bottom: 9px }
+strong { font-size: 19px; letter-spacing: -.6px; color: #152e4a }
+footer { position: absolute; bottom: 10mm; left: 15mm; right: 15mm; padding-top: 9px; border-top: 1px solid #bfcedb }
+a, h3, em { color: #006d69; text-decoration: none }
+h1 { font-size: 34px; letter-spacing: -1px; line-height: 1.1; margin: 24px 0 4px }
+small, aside { color: #485e78; font-size: 13px }
+h3 { font-size: 16px; margin: 19px 0 6px }
+p { margin: 6px 0 }
+.lead { font-size: 18px; font-weight: 600; margin-top: 16px }
+nav, section { display: grid; grid-template-columns: 1fr 1fr; gap: 24px }
+nav a { color: inherit; font-size: 14px; border-bottom: 1px solid #dae2ea; padding: 7px 0; gap: 6px }
+nav b { color: #007571 }
+.formula, .result { white-space: pre-line; background: #eef3fa; padding: 10px 14px; border-left: 4px solid #485ba5; font-size: 16px }
+sub, sup { line-height: 0 }
+.result { background: #e1f6f2; border-color: #00847b; font-size: 15px }
+aside { margin-top: 15px }
+table { width: 100%; border-spacing: 2px; font-variant-numeric: tabular-nums; text-align: center; height: 230px }
+section table { font-size: 12px; height: 224px }
+th { background: #edf2f7 }
+.selected { outline: 2px solid #3d559c }
+#intro h1 { font-size: 46px }
+#intro table { margin: 14px 0; background: #f7fafc }
+#intro h2 { margin-bottom: 6px }
+.architecture { width: 100%; --muted: #627b97; font: 600 12px Arial, "Apple SD Gothic Neo", sans-serif }
+.routes > path, .vector, .bias { fill: none; stroke: var(--muted); stroke-width: 1.35 }
+rect { fill: #eef3fa; stroke: #8da3bd; marker-end: none }
+.key-op rect { fill: #fff1d6; stroke: #cb913b }
+.output rect { fill: #dcf5ef; stroke: #269684 }
+.memory rect { fill: #efeaff; stroke: #947bdd }
+text { text-anchor: middle; dominant-baseline: central; fill: #152e4a }
+.skip rect { stroke-dasharray: 3 3; fill: white }
+.rotation, .axis { stroke: var(--muted); fill: white; marker-end: none }
+.bias, .pivot { stroke: #bb6335; marker-end: none }

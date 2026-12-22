@@ -85,6 +85,10 @@ export const notes = {
     'b(j) = ⌊(j + h mod 2) / 2⌋\nJᵢ = {j ≤ i | b(i) = b(j)}',
     'LongLoRA는 미세 조정 비용을 낮춰 A100 8장으로 Llama 2 7B의 문맥을 4K에서 100K까지 확장했습니다. 추론에서는 전체 어텐션을 사용할 수 있습니다.',
   ],
+  topk: [
+    'J = Top2(s),  s = q Kᵀ / √d\no = softmax(s_{J}) V_{J}',
+    '저자들은 Long Range Arena에서 Top-k 어텐션을 평가하고, 피드포워드 층도 어텐션으로 해석해 같은 선택 방식을 적용했습니다.',
+  ],
   lsh: [
     'Jᵢ = {j | hash(kⱼ) = hash(kᵢ)}\nqᵢ = kᵢ',
     'Reformer는 해시로 정렬하고 제한된 이웃을 조회해 길이 n에 대한 어텐션 복잡도를 O(n log n)으로 낮췄습니다.',
@@ -236,6 +240,14 @@ export const notes = {
   fox: [
     's_{ij} = qᵢᵀ kⱼ / √d + Σ_{t=j+1…i} log fₜ',
     '문맥에 따라 오래된 단서를 줄이는 FoX는 기본 Transformer보다 긴 문맥 언어 모델링과 길이 확장 평가에서 우수했고 긴 문맥 응용 과제에서는 비슷했습니다.',
+  ],
+  sparsemax: [
+    'w_{j} = max(s_{j} - t, 0),  sum(w) = 1\no = w V',
+    '저자들은 SNLI 자연어 추론 과제에서 스파스맥스, 소프트맥스, 각 점수에 독립적으로 로지스틱 함수를 적용한 어텐션을 비교했습니다.',
+  ],
+  entmax: [
+    'w_{j} = max(s_{j} / 2 - t, 0)^{2},  sum(w) = 1\no = w V',
+    '저자들은 기계 번역과 단어 형태 변환 과제에서 어텐션 분포와 출력 단어 분포에 각각 희소성을 적용해 평가했습니다.',
   ],
   sigmoid: [
     'a_{ij} = σ(qᵢᵀ kⱼ / √d − log n)\noᵢ = Σⱼ a_{ij} vⱼ',

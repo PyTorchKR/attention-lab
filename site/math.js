@@ -86,7 +86,7 @@ const full = (id) =>
   cross(id) ||
   belongs(
     id,
-    'self global bigbird lsh routing relative bucket disentangled qknorm sigmoid talking linformer nystrom flash paged ring sage',
+    'self global bigbird topk sparsemax entmax lsh routing relative bucket disentangled qknorm sigmoid talking linformer nystrom flash paged ring sage',
   )
 export const initialQuery = (id) => (full(id) || id === 'causal' ? 2 : 5)
 
@@ -681,6 +681,11 @@ export function calculate(id, sample = 0, head = 0) {
         )
         break
       }
+      case 'topk': {
+        const selected = top(range(keys.length), (j) => scores[j], 2)
+        use((j) => selected.includes(j), t('상위 두 점수만 정규화', 'Softmax over the two highest scores'))
+        break
+      }
       case 'lsh':
       case 'routing': {
         const bucket = (v) => (id === 'lsh' ? v[0] + v[1] > 0.5 : v[0] > v[1])
@@ -796,6 +801,22 @@ export function calculate(id, sample = 0, head = 0) {
       scores = plus(scale(scores, 0.7), scale(alt, 0.3))
       weights = plus(scale(softmax(scores), 0.6), scale(softmax(alt), 0.4))
       rule = t('점수 7:3 → softmax → 가중치 6:4', 'Mix scores 7:3 → softmax → mix weights 6:4')
+    }
+    if (id === 'sparsemax' || id === 'entmax') {
+      const power = id === 'sparsemax' ? 1 : 2
+      const at = (threshold) => scores.map((s) => Math.max(0, s / power - threshold) ** power)
+      // At the lower bound the largest weight alone is 1. At the upper bound all are 0.
+      let high = Math.max(...scores) / power
+      let low = high - 1
+      for (let step = 0; step < 50; step++) {
+        const mid = (low + high) / 2
+        if (sum(at(mid)) > 1) low = mid
+        else high = mid
+      }
+      weights = at(high)
+      rule = power === 1 ? 'max(s - t, 0)' : 'max(s / 2 - t, 0)^2'
+      trace = t('문턱값 t ~= ', 'Threshold t ~= ') + fmt(high) + t(' / 양수 개수 ', ' / positive weights ') +
+        weights.filter((w) => w > 0).length
     }
     if (id === 'sigmoid') {
       weights = scores.map((s) => sigmoid(s - Math.log(keys.length)))

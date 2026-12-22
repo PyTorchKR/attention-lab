@@ -1,4 +1,7 @@
 export const sources = {
+  '2106.06899': ['Memory-efficient Transformers via Top-k Attention', 'Ankit Gupta'],
+  '1602.02068': ['From Softmax to Sparsemax: A Sparse Model of Attention and Multi-Label Classification', 'André F. T. Martins'],
+  '1905.05702': ['Sparse Sequence-to-Sequence Models', 'Ben Peters'],
   2309.12307: ['LongLoRA: Efficient Fine-tuning of Long-Context Large Language Models', 'Yukang Chen'],
   2503.16428: ['XAttention: Block Sparse Attention with Antidiagonal Scoring', 'Ruyi Xu'],
   '2612.00550': [
@@ -407,6 +410,16 @@ export const groups = [
     name: '동적 희소 선택',
     techniques: [
       {
+        id: 'topk',
+        title: 'Top-k Attention',
+        alias: '상위 k개 선택',
+        source: '2106.06899',
+        examples: [{ name: 'Top-k Attention', study: true }],
+        summary: '질문마다 점수가 가장 높은 키 k개만 남깁니다.',
+        detail: '예제에서는 여섯 점수 중 상위 두 개에만 소프트맥스를 적용합니다. 두 번째와 세 번째 점수가 비슷해도 세 번째 값은 출력에 들어가지 않습니다.',
+        limit: '정확한 순위를 구하려면 모든 키와 비교해야 합니다. 메모리 절감에는 질문을 나누어 처리하는 방식도 중요합니다.',
+      },
+      {
         id: 'lsh',
         title: 'LSH Attention',
         alias: '해시 버킷',
@@ -810,6 +823,26 @@ export const groups = [
         detail:
           '키와 질문 사이의 망각 게이트를 로그로 바꿔 점수에 더합니다. 문맥에 맞춰 거리 효과가 달라집니다.',
         limit: '잘못 지운 단서는 소프트맥스에서도 작게 반영됩니다.',
+      },
+      {
+        id: 'sparsemax',
+        title: 'Sparsemax Attention',
+        alias: '스파스맥스',
+        source: '1602.02068',
+        examples: [{ name: 'Sparsemax', study: true }],
+        summary: '점수에서 공통 문턱값을 빼고 음수를 0으로 바꿉니다.',
+        detail: '남은 가중치의 합이 1이 되도록 행마다 문턱값을 찾습니다. 최고 점수가 두 번째보다 1 이상 크면 한 키에만 가중치가 실립니다.',
+        limit: '문턱 아래에서는 점수가 조금 달라져도 가중치가 0에 머물러 해당 점수로 기울기가 전달되지 않습니다.',
+      },
+      {
+        id: 'entmax',
+        title: '1.5-Entmax Attention',
+        alias: '엔트맥스',
+        source: '1905.05702',
+        examples: [{ name: '1.5-Entmax', study: true }],
+        summary: '점수를 반으로 줄이고 문턱값을 넘는 부분을 제곱합니다.',
+        detail: '제곱한 값의 합이 1이 되도록 문턱값을 찾습니다. 같은 점수에 Sparsemax를 적용했을 때와 비교해 몇 개의 키가 남는지 확인하세요.',
+        limit: '예제는 문턱값을 이분 탐색하므로 한 행의 점수를 여러 번 읽습니다.',
       },
       {
         id: 'sigmoid',
