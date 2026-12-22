@@ -1,5 +1,6 @@
 import { language, resolveLanguage, setLanguage, t } from './language.js'
 import { englishCatalog } from './english.js'
+import { discussionLinks, postsFor } from './discuss.js'
 import { initialTrial, lessonPage, lessonTitle, lessonView, topics, topicsFor } from './learn.js'
 import { groups as koGroups, methods as koMethods, sources } from './catalog.js'
 import { notes as koNotes } from './notes.js'
@@ -55,6 +56,7 @@ const searchIndex = new Map(
       en.summary,
       ...en.examples.map((e) => e.name),
       ...topicsFor(m.id).flatMap((topic) => [...topic.name, ...topic.question]),
+      ...postsFor(m.id).flatMap((post) => ['PyTorchKR Discuss', post.ko, post.en]),
       ...sources[m.source],
       ...m.examples.flatMap((e) => [e.name, ...sources[e.ref || m.source]]),
     ].join('')
@@ -132,6 +134,7 @@ function info(m) {
     <small>${author} · ${m.year}</small>
     <h3>${icon('bulb')} ${t('설계 목적과 보고된 결과', 'Design goals and reported results')}</h3><p>${notes[m.id][1]}</p>
     <h3>${icon('layers')} ${t('관련 모델 · 연구', 'Related models and studies')}</h3><div class="examples">${examples(m)}</div>
+    ${discussionLinks(m.id)}
   </section>`
 }
 function study(m) {
@@ -382,7 +385,7 @@ function compare() {
         ${qwen ? `<span class="spec">Qwen4 · ${spec}</span>` : ''}
         <div class="scene"></div>
         <strong class="output-value"></strong><p class="compare-note"></p>
-        <details><summary>${t('특징과 한계', 'Features and limitations')} ${icon('down', 15)}</summary><p>${m.summary} ${m.limit}</p></details>
+        <details><summary>${t('특징과 한계', 'Features and limitations')} ${icon('down', 15)}</summary><p>${m.summary} ${m.limit}</p>${discussionLinks(m.id)}</details>
         <a class="outline" href="#${m.id}">${t('시각화와 수식 열기', 'Explore graph and math')} ${icon('arrow', 16)}</a>
       </section>`
       })
@@ -529,7 +532,7 @@ function filterLibrary() {
         (
           m,
         ) => `<article><div><a href="#${m.id}">${mini(m, calculate(m.id))}${m.title}</a><small>${m.category}</small></div>
-    <div>${link(m.source, sources[m.source][0], 'paper-name')}<small>${sources[m.source][1]} · ${m.year}</small></div>
+    <div>${link(m.source, sources[m.source][0], 'paper-name')}<small>${sources[m.source][1]} · ${m.year}</small>${discussionLinks(m.id)}</div>
     <div class="examples">${examples(m)}</div></article>`,
       )
       .join('') ||
@@ -557,6 +560,7 @@ function download() {
       t('사례', 'Example'),
       t('구분', 'Type'),
       t('근거', 'Evidence'),
+      t('PyTorchKR Discuss 관련 글', 'PyTorchKR Discuss posts (Korean)'),
       t('관련 실험 질문', 'Related questions'),
     ],
   ]
@@ -582,6 +586,7 @@ function download() {
         e.name,
         e.study ? t('연구', 'Study') : t('모델·시스템', 'Model or system'),
         paperUrl(e.ref || m.source),
+        postsFor(m.id).map((post) => post.url).join(' | '),
         topicsFor(m.id).map((item) => t(...item.question)).join(' | '),
       ])
   }

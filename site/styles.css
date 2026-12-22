@@ -932,6 +932,37 @@ article a:hover {
 article small {
   margin-top: 6px;
 }
+.discuss {
+  border-top: 1px solid var(--edge);
+  margin-top: 15px;
+  padding-top: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.discuss strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dim);
+}
+.discuss a {
+  margin-top: 7px;
+  justify-content: space-between;
+  align-items: baseline;
+  color: var(--accent);
+}
+.discuss a:hover span {
+  text-decoration: underline;
+}
+.discuss span svg {
+  display: inline-block;
+  vertical-align: middle;
+}
+.discuss time {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
 .examples {
   display: flex;
   flex-wrap: wrap;
