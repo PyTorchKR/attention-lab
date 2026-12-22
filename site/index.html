@@ -3,6 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      if (location.hostname === 'attention-lab.pytorch.kr') {
+        window.dataLayer = window.dataLayer || []
+        window.gtag = function () {
+          window.dataLayer.push(arguments)
+        }
+        window.gtag('js', new Date())
+        const tag = document.createElement('script')
+        tag.async = true
+        tag.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-KTKPSX86'
+        document.head.append(tag)
+      }
+    </script>
     <meta
       name="description"
       content="셀프 어텐션부터 최신 LLM의 희소·선형 어텐션까지, 토큰 연결과 가중치 행렬을 단계별로 탐색하고 논문과 적용 모델을 비교합니다."
