@@ -158,3 +158,7 @@ python3 -m http.server 4278 --bind 127.0.0.1 --directory site
 ```
 
 Run `node --test` with Node.js 24. With Python 3 and NumPy installed, the tests also check the exported examples against the JavaScript calculations.
+
+## License
+
+Attention Lab is distributed under the [BSD 3-Clause License](LICENSE). Third-party materials retain their original licenses. See the [paper figure credits](site/figures/CREDITS.md) for details.

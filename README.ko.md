@@ -158,3 +158,7 @@ python3 -m http.server 4278 --bind 127.0.0.1 --directory site
 ```
 
 Node.js 24에서 `node --test`로 테스트를 실행합니다. Python 3와 NumPy가 설치되어 있으면 복사한 예제 코드의 결과가 JavaScript 계산과 일치하는지도 검사합니다.
+
+## 라이선스
+
+Attention Lab은 [BSD 3-Clause 라이선스](LICENSE)로 배포합니다. 외부 자료에는 원래의 라이선스가 적용됩니다. 논문 그림별 출처와 이용 조건은 [그림 출처 목록](site/figures/CREDITS.md)에서 확인할 수 있습니다.
