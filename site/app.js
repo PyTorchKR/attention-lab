@@ -29,6 +29,7 @@ let { groups, methods, notes } = korean
 const $ = (selector) => document.querySelector(selector)
 const $$ = (selector) => [...document.querySelectorAll(selector)]
 const main = $('main')
+const siteTitle = document.title
 const paperUrl = (id) => sources[id][2] || 'https://arxiv.org/abs/' + id
 const link = (id, label, cls = '') =>
   `<a href="${paperUrl(id)}" target="_blank" rel="noopener" class="${cls}">${label} ${icon('external', 15)}</a>`
@@ -641,11 +642,11 @@ function renderPage({ term = '', category = -1, order = page === 'gallery' ? 'gr
     if (active) a.setAttribute('aria-current', 'page')
     else a.removeAttribute('aria-current')
   }
-  document.title = (page === 'lab' ? method.title : $('#' + page + 'Nav').textContent) + ' · Attention Lab'
+  let title = page === 'lab' ? method.title : $('#' + page + 'Nav').textContent
   if (page === 'lab') openLab()
   if (page === 'learn') {
     main.innerHTML = lessonPage(topic, samplePicker())
-    document.title = `${t(...lessonTitle)}: ${t(...topic.question)}`
+    title = `${t(...lessonTitle)}: ${t(...topic.question)}`
     $('#lesson').innerHTML = lessonView(topic, sample, trial)
   }
   if (page === 'compare') compare()
@@ -658,6 +659,7 @@ function renderPage({ term = '', category = -1, order = page === 'gallery' ? 'gr
     if (page === 'gallery') filterGallery()
     else filterLibrary()
   }
+  document.title = `${title} · ${siteTitle}`
 }
 function toggleExpand() {
   const expanded = document.body.classList.toggle('expanded')

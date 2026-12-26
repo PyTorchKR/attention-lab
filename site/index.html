@@ -20,7 +20,7 @@
       name="description"
       content="셀프 어텐션부터 최신 LLM의 희소·선형 어텐션까지, 토큰 연결과 가중치 행렬을 단계별로 탐색하고 논문과 적용 모델을 비교합니다."
     />
-    <title>Attention Lab</title>
+    <title>Attention Lab by PyTorchKR</title>
     <link rel="icon" href="logo.svg" />
     <link rel="stylesheet" href="styles.css" />
     <script type="module" src="app.js"></script>
@@ -28,7 +28,10 @@
   <body hidden>
     <header>
       <button class="icon mobile" id="menu" aria-label="기법 목록 열기" data-en-label="Open method list" data-icon="menu"></button>
-      <a href="#gallery" class="brand"><img src="logo.svg" width="36" height="36" alt="" />Attention Lab</a>
+      <a href="#gallery" class="brand" lang="en">
+        <img src="logo.svg" width="36" height="36" alt="" />
+        <span>Attention Lab <small>by PyTorchKR</small></span>
+      </a>
       <nav aria-label="주 메뉴" data-en-label="Main menu">
         <a id="galleryNav" href="#gallery" data-icon="grid" data-en="Gallery">한눈에 보기</a>
         <a id="learnNav" href="#learn" data-icon="bulb" data-en="Basic concepts">기본 개념</a>
@@ -80,11 +83,15 @@
     <dialog id="guide" aria-labelledby="guideTitle">
       <form method="dialog"><button aria-label="닫기" data-en-label="Close" class="icon" data-icon="close"></button></form>
       <h2 id="guideTitle" data-en="Guide">사용 가이드</h2>
-      <p>
-        <span data-en="Offline study guide (PDF)">오프라인 학습서(PDF)</span> ·
-        <a href="attention-lab-ko.pdf" lang="ko" download>한국어</a> ·
-        <a href="attention-lab-en.pdf" lang="en" download>English</a>
-      </p>
+      <div class="guide-downloads">
+        <span data-en="Download offline study guide (PDF)">오프라인 학습서 다운로드 (PDF)</span>
+        <div>
+          <a class="outline" href="attention-lab-ko.pdf" hreflang="ko" download data-icon="download"
+            aria-label="한국어 학습서 PDF 다운로드" data-en-label="Download study guide in Korean (PDF)"><span lang="ko">한국어</span></a>
+          <a class="outline" href="attention-lab-en.pdf" hreflang="en" download data-icon="download"
+            aria-label="영어 학습서 PDF 다운로드" data-en-label="Download study guide in English (PDF)"><span lang="en">English</span></a>
+        </div>
+      </div>
       <h3 data-en="Start with one word">한 단어에서 시작하세요</h3>
       <p data-en="In Basic concepts, choose a topic and a query. Try zeroing one value, changing a mask or switching between head layouts. The experiments use the same illustrative inputs as the lab.">
         기본 개념에서 주제와 질문 위치를 고르세요. 시각화와 같은 예제 입력으로 V를 0으로 바꾸거나 마스크와 헤드 공유 방식을 바꾼 결과를 비교할 수 있습니다.

@@ -1,4 +1,4 @@
-# Attention Lab
+# Attention Lab by PyTorchKR
 
 [한국어](README.ko.md) · [Open the lab](https://attention-lab.pytorch.kr/) · [83 methods](#all-83-methods) · [Run locally](#run-locally) · [Offline study guide (PDF)](site/attention-lab-en.pdf)
 

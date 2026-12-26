@@ -166,6 +166,7 @@ header {
 .brand {
   padding-left: 25px;
   width: var(--sidebar);
+  white-space: nowrap;
   font-size: 22px;
   letter-spacing: -1px;
   font-weight: 720;
@@ -173,6 +174,12 @@ header {
 }
 .brand img {
   width: 35px;
+}
+.brand small {
+  color: var(--dim);
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: 0;
 }
 nav {
   height: 100%;
@@ -1156,6 +1163,21 @@ dialog h3 {
 dialog p + p {
   margin-top: 12px;
 }
+.guide-downloads,
+.guide-downloads > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.guide-downloads {
+  margin-top: 16px;
+  justify-content: space-between;
+  font-weight: 600;
+}
+.guide-downloads a {
+  color: var(--accent);
+}
 .shortcuts {
   margin-top: 22px;
   line-height: 2.4;
@@ -1310,10 +1332,6 @@ dialog p + p {
   }
   .tools {
     gap: 14px;
-  }
-  nav {
-    gap: 10px;
-    padding-left: 0;
   }
   nav a {
     gap: 5px;
@@ -1627,6 +1645,13 @@ dialog p + p {
   }
   dialog {
     padding: 18px;
+  }
+  .guide-downloads > div {
+    width: 100%;
+  }
+  .guide-downloads a {
+    flex: 1;
+    justify-content: center;
   }
 }
 @media (max-width: 370px) {
@@ -2467,6 +2492,10 @@ dialog p + p {
   }
 }
 @media (max-width: 760px) {
+  nav {
+    gap: 10px;
+    padding-left: 0;
+  }
   .further {
     grid-template-columns: minmax(0, 1fr);
   }

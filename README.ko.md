@@ -1,4 +1,4 @@
-# Attention Lab
+# Attention Lab by PyTorchKR
 
 [English](README.md) · [실험실 열기](https://attention-lab.pytorch.kr/) · [기법 83개](#전체-기법-83개) · [로컬 실행](#로컬-실행) · [오프라인 학습서(PDF)](site/attention-lab-ko.pdf)
 

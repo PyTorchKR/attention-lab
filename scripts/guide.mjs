@@ -17,7 +17,7 @@ const contents = () => t('목차', 'Contents')
 
 function sheet(id, page, label, body) {
   return `<article id="${id}">
-    <header><strong>Attention Lab</strong><span>${label}</span></header>
+    <header><strong lang="en">Attention Lab <small>by PyTorchKR</small></strong><span>${label}</span></header>
     ${body}
     <footer><a href="#index-0">↑ ${contents()}</a><b>${number(page)} / ${pageOf(methods.length - 1)}</b></footer>
   </article>`
@@ -93,7 +93,7 @@ try {
     const data = lang === 'ko' ? {methods,notes} : englishCatalog(groups,methods,notes)
     const page = await browser.newPage()
     await page.setContent(`<!doctype html><html lang="${lang}"><meta charset="utf-8">
-      <title>Attention Lab · ${t('어텐션 학습서','Study guide')}</title><style>${style}</style>
+      <title>Attention Lab by PyTorchKR · ${t('어텐션 학습서','Study guide')}</title><style>${style}</style>
       ${introduction()}${Array.from({length:contentsPages},(_,i)=>index(data.methods,i)).join('')}
       ${data.methods.map((m,i)=>methodPage(m,i,data.notes[m.id])).join('')}</html>`)
     const bad = await page.evaluate(async () => {

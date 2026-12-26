@@ -6,6 +6,7 @@ header, footer, nav a, .result { display: flex; justify-content: space-between; 
 header, footer { font-size: 14px; color: #465c74 }
 header { border-bottom: 2px solid #193351; padding-bottom: 9px }
 strong { font-size: 19px; letter-spacing: -.6px; color: #152e4a }
+header small { font-size: 14px; letter-spacing: 0; font-weight: 500 }
 footer { position: absolute; bottom: 10mm; left: 15mm; right: 15mm; padding-top: 9px; border-top: 1px solid #bfcedb }
 a, h3, em { color: #006d69; text-decoration: none }
 h1 { font-size: 34px; letter-spacing: -1px; line-height: 1.1; margin: 24px 0 4px }
