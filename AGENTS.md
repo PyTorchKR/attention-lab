@@ -8,6 +8,11 @@
 - Share method IDs, references, numerical inputs and calculations across languages. Keep English catalog entries in `site/english.js` aligned with `site/catalog.js` and `site/notes.js`. Preserve the scope, units and baselines of reported results.
 - Run `node --test` and check both languages in a browser, including mobile layout, SVG labels, manual selection and automatic detection.
 
+## Sitemap
+
+- When adding, removing or renaming attention methods, lessons, public views or PDFs, run `node scripts/sitemap.mjs` and include the updated `site/sitemap.xml`. Methods and lessons come from the catalog and lesson data. Update the generator for other public views or downloads.
+- Use the root URL for the gallery and `?view=<id>` for individual methods. Keep sitemap URLs free of fragments and verify that new URLs open the intended view directly. Run `node --test` to check for stale entries.
+
 ## Offline study guides
 
 - When adding, removing or reordering methods, or changing explanations, translations, equations, findings, references, diagrams or example calculations, regenerate **both** `site/attention-lab-ko.pdf` and `site/attention-lab-en.pdf` and include them with the change. Edit shared site data first. Keep the guide introduction and print layout in `scripts/guide.mjs` and `scripts/guide.css`.

@@ -602,7 +602,8 @@ function download() {
 function route() {
   stop()
   document.body.classList.remove('drawer', 'expanded')
-  const [id, left, right] = (location.hash.slice(1) || 'gallery').split('/')
+  const view = location.hash.slice(1) || new URLSearchParams(location.search).get('view') || 'gallery'
+  const [id, left, right] = view.split('/')
   pinned = null
   const previous = page
   page = ['compare', 'library', 'gallery', 'learn'].includes(id) ? id : 'lab'
