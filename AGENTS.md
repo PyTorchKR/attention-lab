@@ -12,6 +12,7 @@
 
 - When adding, removing or renaming attention methods, lessons, public views or PDFs, run `node scripts/sitemap.mjs` and include the updated `site/sitemap.xml`. Methods and lessons come from the catalog and lesson data. Update the generator for other public views or downloads.
 - Use the root URL for the gallery and `?view=<id>` for individual methods. Keep sitemap URLs free of fragments and verify that new URLs open the intended view directly. Run `node --test` to check for stale entries.
+- Include Korean (`lang=ko`), English (`lang=en`) and default (no language parameter) URLs for each view with reciprocal hreflang links. Link the two PDF translations to each other. A linked language takes precedence over saved preferences without changing storage.
 
 ## Offline study guides
 

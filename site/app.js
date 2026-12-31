@@ -695,7 +695,8 @@ try {
   // The interface also works when browser storage is blocked.
 }
 const saved = storage?.getItem('attention-lab.language')
-picker.value = saved === 'ko' || saved === 'en' ? saved : 'auto'
+const linked = new URLSearchParams(location.search).get('lang')
+picker.value = [linked, saved].find((value) => value === 'ko' || value === 'en') ?? 'auto'
 
 function applyLanguage() {
   setLanguage(resolveLanguage(picker.value, navigator.languages, navigator.language))
@@ -729,6 +730,12 @@ function changeLanguage() {
   $$('main details').forEach((el, i) => (el.open = open[i]))
 }
 picker.onchange = () => {
+  const url = new URL(location.href)
+  if (url.searchParams.has('lang')) {
+    if (picker.value === 'auto') url.searchParams.delete('lang')
+    else url.searchParams.set('lang', picker.value)
+    history.replaceState(null, '', url)
+  }
   changeLanguage()
   if (picker.value === 'auto') storage?.removeItem('attention-lab.language')
   else storage?.setItem('attention-lab.language', picker.value)
